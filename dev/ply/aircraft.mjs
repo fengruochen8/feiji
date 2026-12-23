@@ -23,8 +23,10 @@ function sample(name,w,l,h,unit,center,paint) {
 
 // Keep the original authored OBJ as a watertight silhouette, then hand-paint
 // connected areas in voxel coordinates. No high-frequency world-space noise.
-const body=parseObjToVolume(source('obj'),{mtl:source('mtl'),fill:true,resolution:96,colors:0,normals:false});
-const pitch=14.549/95.999;
+// Preserve physical span while keeping all layers inside a 4096-wide texture.
+const resolution=122;
+const body=parseObjToVolume(source('obj'),{mtl:source('mtl'),fill:true,resolution,colors:0,normals:false});
+const pitch=14.549/(resolution-.001);
 sample('stormwing',body.w,body.l,body.h,pitch,[0,.885,-.7255],(x,y,z,s,i,k,j)=>{
   const idx=i+body.w*k+j*body.strideZ;
   if(!body.voxId[idx])return;

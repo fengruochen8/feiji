@@ -5,7 +5,7 @@ const Career=preload("res://combat/career.gd")
 const Pilots=preload("res://combat/pilots.gd")
 
 var failures:Array[String]=[]
-const PROFILE="res://../artifacts/v181/career-test.cfg"
+const PROFILE="res://../artifacts/v182/career-test.cfg"
 
 func check(ok:bool,label:String):
 	if ok:print("PASS ",label)

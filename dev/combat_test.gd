@@ -78,7 +78,7 @@ func acquire_lock(limit=150):
 
 func run():
 	app=load("res://flight.tscn").instantiate()
-	app.profile_path=ProjectSettings.globalize_path("res://../artifacts/v181/test-combat.cfg")
+	app.profile_path=ProjectSettings.globalize_path("res://../artifacts/v182/test-combat.cfg")
 	if FileAccess.file_exists(app.profile_path):DirAccess.remove_absolute(ProjectSettings.globalize_path(app.profile_path))
 	root.add_child(app)
 	app.set_physics_process(false)

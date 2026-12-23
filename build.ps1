@@ -18,7 +18,7 @@ if ($LASTEXITCODE -or (Select-String 'SCRIPT ERROR|Parse Error|^ERROR:' ./artifa
 if($ImportOnly){return}
 $raw = Join-Path $PSScriptRoot 'artifacts\raw.apk'
 $aligned = Join-Path $PSScriptRoot 'artifacts\aligned.apk'
-$apk = Join-Path $PSScriptRoot 'release\SkyAssault-v1.8.1.apk'
+$apk = Join-Path $PSScriptRoot 'release\SkyAssault-v1.8.2.apk'
 & $godot --headless --path game --export-release 'Android' $raw *> ./artifacts/export.log
 if ($LASTEXITCODE -or (Select-String 'SCRIPT ERROR|^ERROR:' ./artifacts/export.log)) {Get-Content ./artifacts/export.log -Tail 32;throw 'Export failed'}
 $secret='./private/store.pass'
@@ -38,5 +38,5 @@ if($LASTEXITCODE){throw 'Alignment failed'}
 if($LASTEXITCODE){throw 'Signing failed'}
 & "$bt\apksigner.bat" verify --verbose $apk
 if($LASTEXITCODE){throw 'Verification failed'}
-& "$bt\aapt.exe" dump badging ./release/SkyAssault-v1.8.1.apk | Select-String 'package:|sdkVersion|targetSdkVersion|native-code|launchable-activity'
+& "$bt\aapt.exe" dump badging ./release/SkyAssault-v1.8.2.apk | Select-String 'package:|sdkVersion|targetSdkVersion|native-code|launchable-activity'
 Get-FileHash $apk

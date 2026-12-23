@@ -10,6 +10,7 @@ var upgrades=[1,1,1,1,1,1]
 var gun_pods:Node3D
 var missile_racks:Node3D
 var motor_lights:Array[MeshInstance3D]=[]
+var nozzle_rings:Array[MeshInstance3D]=[]
 
 var stacks=preload("res://ply/stack.gd").new()
 
@@ -32,13 +33,31 @@ func _ready():
 		exhausts.append(plume)
 		add_child(motor)
 		motor.position=Vector3(s*.79,-.22,6.545)
+		# Two compact metal lips sit in front of the flame. Their stepped torus
+		# silhouette reads as a nozzle ring in the chase camera without widening
+		# the aircraft body.
+		var ring=MeshInstance3D.new()
+		var torus=TorusMesh.new()
+		torus.inner_radius=.205
+		torus.outer_radius=.335
+		torus.ring_segments=12
+		torus.rings=6
+		ring.mesh=torus
+		ring.rotation.x=PI*.5
+		ring.position=Vector3(s*.79,-.22,6.49)
+		var metal=StandardMaterial3D.new()
+		metal.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		metal.albedo_color=Color("8297b5")
+		ring.material_override=metal
+		add_child(ring)
+		nozzle_rings.append(ring)
 		var light=MeshInstance3D.new()
 		light.mesh=SphereMesh.new()
-		light.mesh.radius=.395
-		light.mesh.height=.79
+		light.mesh.radius=.285
+		light.mesh.height=.57
 		light.mesh.radial_segments=14
 		light.mesh.rings=7
-		light.scale.z=.42
+		light.scale.z=.34
 		light.position=motor.position
 		var hot=StandardMaterial3D.new()
 		hot.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -77,6 +96,13 @@ func set_upgrades(levels:Array):
 	for light in motor_lights:
 		var hot:StandardMaterial3D=light.material_override
 		hot.albedo_color=Color(1.,.988,.679).lerp(Color("dffcff"),float(upgrades[4]-1)*.25)
+	for ring in nozzle_rings:
+		var metal:StandardMaterial3D=ring.material_override
+		metal.albedo_color=Color("8297b5").lerp(Color("a4d9e1"),float(upgrades[4]-1)*.11)
+
+func set_sky_light(index:int):
+	for part in [pilot,gun_pods,missile_racks]:
+		part.material_override.set_shader_parameter("light_theme",index)
 
 func set_livery(index:int):
 	for part in [pilot,gun_pods,missile_racks]:
@@ -123,8 +149,10 @@ func vfx(cam:Camera3D,thrust:float,load_g:float,_delta:float):
 			var delta_p:Vector3=path[maxi(0,i-1)]-path[mini(path.size()-1,i+1)]
 			var side=delta_p.cross(cam.global_position-p).normalized()
 			var age=i/43.
-			var thick=(.063+.009*load_g+.010*thrust+age*.033)*clampf(cam.global_position.distance_to(p)/23.,.76,1.45)
-			var color=Color(.99,.894,.746,(1.0)*pow(1.-age,1.56))
+			# Keep the contrails readable, but let them taper and fade rather than
+			# drawing two opaque guide wires across the whole scene.
+			var thick=(.034+.006*load_g+.006*thrust+age*.014)*clampf(cam.global_position.distance_to(p)/23.,.78,1.25)
+			var color=Color(.92,.95,1.,.46*pow(1.-age,1.82))
 			for signum in [-1.,1.]:
 				lines.surface_set_color(color)
 				lines.surface_add_vertex(p+side*thick*signum)

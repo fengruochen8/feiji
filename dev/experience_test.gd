@@ -10,7 +10,7 @@ func steer():
 	touch(ui.origin,false)
 
 func test():
-	path=ProjectSettings.globalize_path("res://../artifacts/v181/controls.cfg")
+	path=ProjectSettings.globalize_path("res://../artifacts/v182/controls.cfg")
 	var cfg=ConfigFile.new()
 	cfg.set_value("pilot","muted",true)
 	cfg.set_value("campaign","survival",23)

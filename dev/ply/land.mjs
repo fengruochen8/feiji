@@ -2,7 +2,7 @@
  * Offline Ply2D vegetation bakery.
  *
  * Creates a 8 x 8 atlas that deliberately matches the existing grove mesh
- * UVs (32 x 40 px per cell).  The game keeps its very cheap Godot billboards;
+ * UVs (64 x 80 px per cell).  The game keeps its very cheap Godot billboards;
  * this file uses Ply2D's volume builder and inverse-mapped sprite-stack
  * rasterizer to give those billboards real voxel crowns.
  *
@@ -10,19 +10,19 @@
  */
 import { PNG } from "pngjs";
 import {
-  createStage, createVolume, drawVolumeInverse, applyOutlines, makeLight,
+  createStage, createVolume, drawVolumeInverse, makeLight,
 } from "ply2d";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const CELL_W = 32;
-const CELL_H = 40;
+const CELL_W = 64;
+const CELL_H = 80;
 const COLS = 8;
 const ROWS = 8;
 const atlas = new PNG({ width: CELL_W * COLS, height: CELL_H * ROWS });
 
 // The rows intentionally track the old warm/maple, spruce and shadow groups.
-// Six shades at most keeps a crown readable at a 320x180 game resolution.
+// Six shades at most keeps a crown readable at a 640x360 game resolution.
 const palettes = [
   [[34, 83, 91], [52, 124, 119], [93, 163, 136], [147, 204, 158]],
   [[117, 40, 71], [170, 53, 66], [219, 83, 57], [244, 139, 65]],
@@ -51,76 +51,69 @@ function tree(row, variant) {
   const r = rand(row * 19 + variant * 7);
   // Every palette contains a few fir silhouettes, so forests read as mixed
   // stands instead of a field of identical round crowns.
-  const pine = row === 5 || variant === 2 || variant === 6 || (row === 0 && variant === 7);
-  const v = createVolume(18, 18, 30, { name: `ply-grove-${row}-${variant}` });
-  const trunkH = pine ? 16 : 15 + Math.floor(r() * 2);
-  v.fillCylinder(8.5, 8.5, 0, trunkH, pine ? .90 : 1.12, pine ? darkBark : bark);
-  // Small exposed boughs make the volume legible without busy leaf speckle.
-  v.fillBox(6, 8, Math.max(5, trunkH - 4), 11, 9, trunkH - 2, bark);
-  const p = palettes[row];
-  if (pine) {
-    // Three overlapping skirts, each with a slightly irregular hem.
-    // No isolated voxels or disconnected needles.
-    for(const [bottom,top,rad] of [[9,19,6.55],[14,24,5.1],[19,29,3.8]]){
-      for(let z=bottom;z<=top;z++){
-        const h=(z-bottom)/(top-bottom);
-        for(let x=1;x<17;x++)for(let y=1;y<17;y++){
-          const dx=x-8.5, dy=y-8.5;
-          const rim=.61*Math.cos(5*Math.atan2(dy,dx)+variant);
-          if(Math.hypot(dx,dy)<.93+(rad+rim-.93)*(1-h)){
-            const shade=z<bottom+2 ? 0 : (z>23 ? 3 : z>16?2:1);
-            v.set(x,y,z,p[shade]);
-          }
+  const pine = row===5 || variant===2 || variant===6 || variant===7 || (row===0 && variant===3);
+  const v=createVolume(38,38,60,{name:`ply-grove-${row}-${variant}`});
+  const p=palettes[row];
+  v.fillCylinder(18.5,18.5,0,36,pine?1:1.5,pine?darkBark:bark);
+  if(pine){
+    // Tapered, overlapping boughs with asymmetric skirts. No detached single needles.
+    const width=.8+r()*.23, skew=r()*.08-.04;
+    for(let tier=0;tier<7;tier++){
+      let bottom=9+tier*6, height=18-tier, radius=(14-tier*1.72)*width;
+      for(let y=3;y<35;y++)for(let x=3;x<35;x++){
+        let dx=x-18.5+skew*bottom,dy=y-18.5;
+        let a=Math.atan2(dy,dx), d=Math.hypot(dx,dy);
+        let branch=Math.sin(a*9+tier*2.2+variant)*.11+Math.sin(a*5-tier)*.12;
+        let tip=radius*(1+branch);
+        if(d>tip)continue;
+        let f=d/tip, hem=bottom+Math.floor((1.-f)*5-branch*8);
+        for(let z=hem;z<=bottom+height*(1-f*.90);z++){
+          let side=.57-dx*.035-dy*.014+tier*.082+branch;
+          let shade=z-hem<2?0:side>.98?3:side>.63?2:1;
+          v.set(x,y,z,p[shade]);
         }
       }
     }
-  } else {
-    // Branches group into broad lit and shaded clumps. Lateral variation
-    // distinguishes maples and birch, with a continuous dark underside.
-    const crownBase=14+Math.floor(r()*3);
-    v.fillSphere(8.5,8.5,crownBase+1,5.4,p[0]);
-    for(let tier=0;tier<3;tier++){
-      const n=6-tier, radius=4.8-tier*1.12;
+  }else{
+    // Offset limb groups split up the outline and form connected highlight masses.
+    let base=21+r()*4;
+    v.fillSphere(18.5,18.5,base+8,11,p[0]);
+    const bend=r()*6-3;
+    for(let tier=0;tier<5;tier++){
+      let n=8-tier;
       for(let k=0;k<n;k++){
-        const angle=k*2*Math.PI/n + .58*tier + variant;
-        const x=8.5+Math.cos(angle)*radius, y=8.5+Math.sin(angle)*radius;
-        const z=crownBase+tier*3.7+r()*2.9;
-        const size=2.6+r()*1.3;
-        v.fillSphere(x,y,z,size,p[tier]);
-        if((k+variant)%3!==1)v.fillSphere(x-.4,y-.7,z+1.55,size*.81,p[tier+1]);
+        let a=k*2*Math.PI/n+tier*.75+variant;
+        let arm=(12-tier*2.3)*(.68+r()*.37);
+        let x=18.5+Math.cos(a)*arm+bend*tier*.25,y=18.5+Math.sin(a)*arm;
+        let z=base+tier*5.3+r()*6, size=4.4+r()*2.25;
+        let lit=Math.max(0,Math.min(2,Math.floor(tier*.52+(18-x)*.057+r()*.75)));
+        v.fillSphere(x,y,z,size,p[lit]);
+        for(let l=0;l<4;l++){
+          let theta=a+l*1.61;
+          v.fillSphere(x+Math.cos(theta)*size*.62-.65,y+Math.sin(theta)*size*.56,z+size*(.28+r()*.6),size*(.38+r()*.31),p[Math.min(3,lit+(l%3?1:0))]);
+        }
       }
     }
-    v.fillSphere(8.5+(r()-.5)*3,8.5,crownBase+10,2.8,p[3]);
   }
-  return v.build({ normals: true, pivot: [8.5,8.5,0] });
+  return v.build({normals:true,pivot:[18.5,18.5,0]});
 }
 
-function bakeCell(row, variant) {
-  const stage = createStage(44, 52);
+function bakeCell(row,variant){
+  const stage=createStage(92,108);
   stage.clearFull(0);
-  const yaw = ((variant - 3.5) * .098) + (row === 5 ? .22 : 0);
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  // The existing billboard mesh has a deliberately wide crown aspect.  Match
-  // that silhouette here instead of making every distant tree look like a pin.
-  const spread = 1.53;
-  const rotation = [c * spread, -s * spread, 0, s * spread, c * spread, 0, 0, 0, 1];
-  drawVolumeInverse(stage, tree(row, variant), {
-    M: rotation, bx: -8.5 * spread, by: -8.5 * spread, bz: 0, partId: 1,
-  }, {
-    originX: 22, originY: 43, squash: .70, lift: 1.0,
-    light: makeLight([-.48, -.37, .80], .70, { ambient: .96 }),
-    planeHysteresis: .12,
+  const yaw=(variant-3.5)*.127;
+  const c=Math.cos(yaw),s=Math.sin(yaw), spread=1.49;
+  const rotation=[c*spread,-s*spread,0,s*spread,c*spread,0,0,0,1];
+  drawVolumeInverse(stage,tree(row,variant),{
+    M:rotation,bx:-18.5*spread*(c-s),by:-18.5*spread*(s+c),bz:0,partId:1
+  },{
+    originX:46,originY:84,squash:.57,lift:1.10,
+    light:makeLight([-.64,-.19,.76],.57,{ambient:.96}),planeHysteresis:.12
   });
-  applyOutlines(stage, { outlineCol: 0xFF1B1820, creaseCol: 0xFF2A2630, creaseDepth: 5.0 });
-  const out = Buffer.alloc(CELL_W * CELL_H * 4);
-  // Center-crop the fixed private stage.  Its ground line ends at y=39.
-  for (let y = 0; y < CELL_H; y++) for (let x = 0; x < CELL_W; x++) {
-    const px = stage.buf32[(y + 5) * stage.aw + (x + 6)];
-    const i = (y * CELL_W + x) * 4;
-    out[i] = px & 255;
-    out[i + 1] = (px >>> 8) & 255;
-    out[i + 2] = (px >>> 16) & 255;
-    out[i + 3] = (px >>> 24) & 255;
+  const out=Buffer.alloc(CELL_W*CELL_H*4);
+  for(let y=0;y<CELL_H;y++)for(let x=0;x<CELL_W;x++){
+    const px=stage.buf32[(y+11)*stage.aw+(x+14)];
+    out.writeUInt32LE(px>>>0,(y*CELL_W+x)*4);
   }
   return out;
 }

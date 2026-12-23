@@ -4,20 +4,22 @@ uniform float thrust=0.;
 uniform float phase=0.;
 uniform int engine_level=1;
 void vertex(){
- float frame=TIME*6.;
- float pulse=sin(frame*2.2+phase);
+ float frame=TIME*3.7;
+ float pulse=sin(frame*1.4+phase);
  float upgrade=float(engine_level-1);
- VERTEX.z*=1.15+thrust*(7.15+upgrade*.36+pulse*.54);
- VERTEX.xy*=1.02+thrust*.21;
+ // A short, narrow plume leaves room for the physical nozzle ring. The pulse
+ // only breathes the tip a little so the pixel silhouette stays stable.
+ VERTEX.z*=1.04+thrust*(4.75+upgrade*.22+pulse*.18);
+ VERTEX.xy*=.84+thrust*.14;
 }
 void fragment(){
- float fac=abs(dot(NORMAL,VIEW))+.065*sin(19.*UV.y-14.*TIME);
+ float fac=abs(dot(NORMAL,VIEW))+.018*sin(11.*UV.y-5.*TIME+phase);
  float t=UV.y;
  float upgrade=float(engine_level-1)/4.;
- vec3 c=mix(vec3(1.,.16,.093),vec3(.50,.14,1.),upgrade);
- if(fac>.08 && t<.89)c=mix(vec3(1.,.435,.083),vec3(.56,.33,1.),upgrade);
- if(fac>.19 && t<.73)c=mix(vec3(1.,.773,.095),vec3(.28,.76,1.),upgrade);
- if(fac>.24 && t<.55)c=mix(vec3(1.,.973,.525),vec3(.55,.98,1.),upgrade);
- if(fac>.3 && t<.28)c=mix(vec3(1.,1.,.88),vec3(.95,1.,1.),upgrade);
+ vec3 c=mix(vec3(.82,.12,.08),vec3(.34,.10,.72),upgrade);
+ if(fac>.075 && t<.82)c=mix(vec3(1.,.32,.075),vec3(.46,.25,.96),upgrade);
+ if(fac>.16 && t<.62)c=mix(vec3(1.,.67,.075),vec3(.22,.67,1.),upgrade);
+ if(fac>.245 && t<.42)c=mix(vec3(1.,.91,.36),vec3(.57,.94,1.),upgrade);
+ if(fac>.32 && t<.19)c=mix(vec3(1.,1.,.84),vec3(.96,1.,1.),upgrade);
  ALBEDO=c;
 }

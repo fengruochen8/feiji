@@ -13,6 +13,7 @@ func _ready():
 	env.sky=Sky.new()
 	clouds=ShaderMaterial.new()
 	clouds.shader=preload("res://world/sunset.gdshader")
+	clouds.set_shader_parameter("air",preload("res://world/air.png"))
 	clouds.set_shader_parameter("vapor",preload("res://world/vapor.png"))
 	clouds.set_shader_parameter("ply_vapor",preload("res://world/ply_vapor.png"))
 	theme_materials.append(clouds)
@@ -27,6 +28,7 @@ func _ready():
 	sea=ShaderMaterial.new()
 	sea.shader=preload("res://world/bay.gdshader")
 	sea.set_shader_parameter("air",preload("res://world/air.png"))
+	sea.set_shader_parameter("relief",preload("res://world/relief.png"))
 	sea.set_shader_parameter("shore",preload("res://world/lagoon.png"))
 	theme_materials.append(sea)
 	var plane=MeshInstance3D.new()
@@ -38,12 +40,14 @@ func _ready():
 	land.shader=preload("res://world/hills.gdshader")
 	land.set_shader_parameter("shade",preload("res://world/shade.png"))
 	land.set_shader_parameter("air",preload("res://world/air.png"))
+	land.set_shader_parameter("relief",preload("res://world/relief.png"))
 	theme_materials.append(land)
 	read_batches("res://world/islands.bin",land,false)
 	var far=land.duplicate()
 	far.set_shader_parameter("backdrop",true)
 	theme_materials.append(far)
 	read_batches("res://world/horizon.bin",far,true)
+	add_shoreline()
 	set_theme_id(0)
 
 # 0 is the familiar sunset bay.  1 is the clear snow ridge.  2 is moonlit
@@ -106,3 +110,44 @@ func surface(x:float,z:float)->float:
 	if a+b<1.:
 		return heights[i]*(1.-a-b)+heights[i+1]*a+heights[i+385]*b
 	return heights[i+386]*(a+b-1.)+heights[i+1]*(1.-b)+heights[i+385]*(1.-a)
+
+# The rock template is shared across coast cells. Instance transforms are
+# packed as three rows of four floats at bake time. Cull whole distant cells.
+func add_shoreline():
+	var stone=ShaderMaterial.new()
+	stone.shader=preload("res://world/littoral.gdshader")
+	theme_materials.append(stone)
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim=[Vector3(-.84,.5,-.27),Vector3(-.23,.72,-.86),Vector3(.78,.59,-.64),
+		Vector3(.83,.46,.32),Vector3(.22,.57,.84),Vector3(-.72,.61,.68)]
+	var top=Vector3(-.21,1.,.09)
+	for i in 6:
+		var a:Vector3=rim[i]
+		var b:Vector3=rim[(i+1)%6]
+		var low_a=Vector3(a.x*1.59,-.7,a.z*1.49)
+		var low_b=Vector3(b.x*1.59,-.7,b.z*1.49)
+		for tri in [[top,b,a],[a,b,low_b],[a,low_b,low_a]]:
+			var n=(tri[1]-tri[0]).cross(tri[2]-tri[0]).normalized()
+			if n.dot(tri[0])<0.:n=-n
+			for pt in tri:
+				st.set_normal(n)
+				st.add_vertex(pt)
+	var rock=st.commit()
+	var transforms=FileAccess.get_file_as_bytes("res://world/littoral.bin").to_float32_array()
+	var i=0
+	while i<transforms.size():
+		var count=int(transforms[i])
+		i+=1
+		var instances=MultiMesh.new()
+		instances.transform_format=MultiMesh.TRANSFORM_3D
+		instances.mesh=rock
+		instances.instance_count=count
+		instances.buffer=transforms.slice(i,i+12*count)
+		i+=12*count
+		var cell=MultiMeshInstance3D.new()
+		cell.multimesh=instances
+		cell.material_override=stone
+		cell.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cell.visibility_range_end=3200.
+		add_child(cell)

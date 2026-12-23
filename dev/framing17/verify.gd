@@ -1,6 +1,6 @@
 extends SceneTree
 # Visual QA only. Load an isolated profile and render into the web canvas dimensions.
-const DEST="res://../artifacts/v181/framing/"
+const DEST="res://../artifacts/v182/framing/"
 var canvas=SubViewport.new()
 var flight
 var results=[]
@@ -88,6 +88,7 @@ func run():
 		assert(current.wing_pct<previous.wing_pct and current.center_y>previous.center_y)
 		assert(current.exhaust_bottom<720)
 		if scene=="chase":
+			assert(current.grid_w==640 and current.grid_h==360)
 			assert(current.body_w==208. and previous.body_w==248.)
 			assert(current.sky_gap>previous.sky_gap+18.)
 		print("PASS ",scene," paired poses, lock, FOV and exhaust clearance")

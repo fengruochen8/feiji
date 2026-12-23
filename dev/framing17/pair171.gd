@@ -1,5 +1,5 @@
 extends SceneTree
-const DEST="res://../artifacts/v181/framing/"
+const DEST="res://../artifacts/v182/framing/"
 var board=SubViewport.new()
 var bold=SystemFont.new()
 func _initialize():call_deferred("go")

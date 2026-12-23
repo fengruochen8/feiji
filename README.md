@@ -1,16 +1,22 @@
 # 苍穹突击 · Sky Assault
 
-## V1.8.1 · 追击、翻滚与进度保存
+## V1.8.2 · 群岛风光与战机细节
 
-使用 Godot 4.5.1 制作的第三人称像素空战游戏。网页与 Android 共用战役、飞行物理和 Ply2D 资源。Playables、独立网页与 Android 版均已更新至 V1.8.1。
+使用 Godot 4.5.1 制作的第三人称像素空战游戏。网页与 Android 共用战役、飞行物理和 Ply2D 资源。Playables、独立网页与 Android 版均已更新至 V1.8.2。
 
-[网页构建脚本](dev/web17/build.py) · [独立网页版构建](dev/web17/standalone.py) · [操作说明](release/Playables-v1.8.1/试玩与提审.md) · [验收记录](release/Playables-v1.8.1/验收记录.md)
+[网页构建脚本](dev/web17/build.py) · [独立网页版构建](dev/web17/standalone.py) · [操作说明](release/Playables-v1.8.2/试玩与提审.md) · [验收记录](release/Playables-v1.8.2/验收记录.md)
 
 首页点「驾驶员」头像，选择男驾驶员凌风（Gale）或女驾驶员云雀（Lark），再点「选用」。电脑也可按 I 打开，用 ← / → 预览，Enter 确认，Esc 返回。两位驾驶员基础性能相同，等级、经验和天赋各自保存。战役、涂装和改装进度共用。
 
 - 每击落 1 架获得 10 XP。轻松、简单、困难、现实每次通关分别再得 50、60、90、120 XP，首领关通关额外再得 50 XP。失败、重飞和从暂停菜单退出保留本局击落经验。无尽空域按击落计算。自由飞行不计经验。
 - 1 级升 2 级需要 120 XP，以后每级多需 40 XP，最高 20 级。1、5、10、15、20 级的称号依次是学员、飞行员、长机、精英和王牌。
 - 只有本次出战的驾驶员获得经验。已有存档继续保留进度。新玩家默认选中凌风，两位驾驶员从 1 级开始。
+
+## V1.8.2 画面更新
+
+- 1280×720 下，场景和战机的像素网格由 320×180 提高到 640×360。翼展、镜头位置与操作方式保持不变。
+- 飞近海岸能看见礁石、浅滩和树冠层次。远山增加受光和雾色变化，重绘晚霞、雪峰和月夜的倒影。
+- 机翼蒙皮、座舱、尾喷口和排气焰重新刻画，机身会随天空光色变化。想看清地景，可从首页点「自由飞行」。
 
 ## V1.8.1 操作与存档变化
 
@@ -70,12 +76,12 @@ python dev/web17/preview.py --open
 
 构建会检查固定模板版本的接口、压缩还原、包体和SDK模拟测试。只改网页壳时可使用 `python dev/web17/build.py --reuse`。正式联调使用 `http://127.0.0.1:18763/hosted/`，这个入口从发行ZIP逐文件返回原件。默认根路径加载本机模拟器。旧版本的发行产物和验收数据分别保留。
 
-驾驶员与生涯专项回归由 `dev/pilots_test.gd`、`dev/pilot_deck_test.gd`、`dev/career_test.gd` 和 `dev/career_deck_test.gd` 覆盖。使用带显示输出的 Godot 运行 `--path game --resolution 320x144 --audio-driver Dummy --fixed-fps 60 --disable-vsync --script ../dev/pilots_gallery.gd`，可在 `artifacts/v181/` 重现独立存档的两场战役及中英文界面截图。
+驾驶员与生涯专项回归由 `dev/pilots_test.gd`、`dev/pilot_deck_test.gd`、`dev/career_test.gd` 和 `dev/career_deck_test.gd` 覆盖。使用带显示输出的 Godot 运行 `--path game --resolution 320x144 --audio-driver Dummy --fixed-fps 60 --disable-vsync --script ../dev/pilots_gallery.gd`，可在 `artifacts/v182/` 重现独立存档的两场战役及中英文界面截图。
 
 如需重新测量视角，在项目根目录执行下面的命令。在窗口中渲染，画面取自独立的 1280 × 720 游戏视口。对照图使用本版代码的近景和远景参数。
 
 ```powershell
-$proof = New-Item -ItemType Directory -Force artifacts/v181/framing
+$proof = New-Item -ItemType Directory -Force artifacts/v182/framing
 foreach ($name in 'verify','pair171') {
     $log = Join-Path $proof.FullName "$name.log"
     & .\tools\godot\Godot_v4.5.1-stable_win64_console.exe --path game --log-file $log --resolution 320x144 --audio-driver Dummy --disable-vsync --fixed-fps 60 --quit-after 900 --script "../dev/framing17/$name.gd"
@@ -84,25 +90,25 @@ foreach ($name in 'verify','pair171') {
 
 在完成画面对比、战役验证和 SDK 测试后，把本轮包的 SHA-256 及检测结果写入本版验收记录，再运行 `python dev/web17/package.py`。这一步校验两个发行包并单独归档源码和本机模拟器。
 
-构建输出位于 `release/Playables-v1.8.1/` 和 `release/Web-v1.8.1/`。本机模拟器可直接使用 `dev/web17/preview.py`，归档脚本完成后也可双击 `release/Playables-v1.8.1/本机试玩.cmd`。
+构建输出位于 `release/Playables-v1.8.2/` 和 `release/Web-v1.8.2/`。本机模拟器可直接使用 `dev/web17/preview.py`，归档脚本完成后也可双击 `release/Playables-v1.8.2/本机试玩.cmd`。
 
-## V1.8.1 · 安卓和独立网页
+## V1.8.2 · 安卓和独立网页
 
-安卓与HTML5横屏第三人称像素空战，半拟真街机操作。独立单机项目，使用Godot 4.5.1兼容渲染器。包名 `com.chen.skyassault`，版本号1.8.1，versionCode为14。
+安卓与HTML5横屏第三人称像素空战，半拟真街机操作。独立单机项目，使用Godot 4.5.1兼容渲染器。包名 `com.chen.skyassault`，版本号1.8.2，versionCode为15。
 
-安卓安装包由 `build.ps1` 生成在 `release/SkyAssault-v1.8.1.apk`。旧版网页脚本位于 `dev/web16/`，当前开发使用 `dev/web17/`。
+安卓安装包由 `build.ps1` 生成在 `release/SkyAssault-v1.8.2.apk`。旧版网页脚本位于 `dev/web16/`，当前开发使用 `dev/web17/`。
 
 首页左上角选择EN或中文。已存在的中文档案保留中文。新安装的安卓包按系统语言选择，独立网页新存档跟随浏览器语言，中文环境默认中文，其余环境默认英文。旧存档保留原选择。英文词典在 `game/ui/english.gd`。连接键盘时，飞行中按C隐藏整套仪表，再按C或H恢复。触屏可点右上角原有HUD键切换简洁模式。
 
 ### 历史版本的构建和验证
 
-- 使用Godot 4.5.1官方单线程模板 `tools/web_nothreads_release.zip`。导入游戏资源后运行 `python dev/web16/build.py`，生成 `release/web`、普通网页包和Playables预览包。启动脚本只在本机回环端口提供游戏文件。普通网页包解压至HTTP(S)站点根目录即可，保留相对路径和WASM文件类型。普通网页和安卓各有独立的本地存档。
+- 使用 Godot 4.5.1 单线程模板。导入游戏资源后，按上文「网页视角与构建」运行 `dev/web17/` 下的构建脚本。双击 `release/启动网页版.cmd` 即可在本机回环地址试玩独立网页版。网页与安卓各有独立的本地存档。
 - `node dev/web16/test_host.cjs` 验证模拟SDK。运行 `python dev/web16/fixture.py` 可在本地查看独立的测试页面。模拟平台数据与按钮只出现在测试目录。Playables预览包按[官方接入说明](https://developers.google.com/youtube/gaming/playables/reference/getting_started)加载SDK，在平台环境内接收语言、暂停和音频事件，串行写入云存档。数据载入失败后禁止覆盖。临时切换的语言不写入云端。官方环境联调与认证待开通。
 - 第5条Shorts基于 `artifacts/v16/qa/sortie1.mp4`，运行 `python dev/shorts16/feature.py` 可重剪，需要FFmpeg、NumPy和本机字体。前4条使用V1.5录屏和 `dev/shorts16/build_shorts.ps1`。不包含上传操作。
 
 ## 游戏内容
 
-- 玩家战机沿用原始Stormwing轮廓，Ply2D生成29层机体，机炮吊舱、导弹挂架、空中导弹均独立建模。普通敌机、猎手、护航威胁、寒鸦、赤冕和白鹭号各有分层模型。机库、改装和战斗共用模型与涂装。
+- 玩家战机沿用原始Stormwing轮廓，Ply2D生成36层机体，机炮吊舱、导弹挂架、空中导弹均独立建模。普通敌机、猎手、护航威胁、寒鸦、赤冕和白鹭号各有分层模型。机库、改装和战斗共用模型与涂装。
 - 树林由64个Ply2D树冠变体组成，近景有分簇阔叶树和分层杉树，远处采用分级采样。新增Ply2D云簇，重调山脊、远海、反光和岸线。辅助追击时准星靠近目标后改为上下短线，手动瞄准保持原样。
 - 继续提供武器和机甲两类改装，6个模块各5级。首页、机库和结算页都能进入改装。战役结算和无尽击落获得改装点，原有玩家按通关、星级和Boss进度获得一次性补发。
 - 机炮、导弹、散热、装甲、加力引擎和波间修复都作用于实际飞行或战斗。购买成功立即保存，写入失败退回余额和等级。装备和涂装独立，开局读取装备数值，重飞可应用新等级。现实档雪岭封锁调整了第2波进场方向，波次和敌机数保持不变。
@@ -135,7 +141,7 @@ foreach ($name in 'verify','pair171') {
 | `game/ui/instruments.gd` | 触控、键盘、战斗仪表、雷达、菜单、机库和结算 |
 | `game/audio/engine.gd` | 引擎、风声、音效、背景音乐与结算短曲 |
 
-1280×720下，地景先以640×360渲染，再在同一帧内合成到320×180，最近邻放大。战机在独立的320×180网格绘制并描边，仪表单独绘制。原生版跟拍距离系数为 1.21，网页版根据画布宽度和触控条件在 1.21 至 1.42 之间调整。
+在 1280×720 画布上，地景先按 1280×720 渲染，再对同一帧的 2×2 像素采样并轻微增强局部对比度，合成到 640×360。战机在独立的 640×360 网格绘制并描边，两个图层使用最近邻放大。仪表单独绘制。原生版跟拍距离系数为 1.21，网页版根据画布宽度和触控条件在 1.21 至 1.42 之间调整。
 
 ## 构建和测试
 
@@ -147,10 +153,10 @@ foreach ($name in 'verify','pair171') {
 
 ```powershell
 $godot = (Resolve-Path '.\tools\godot\Godot_v4.5.1-stable_win64_console.exe').Path
-New-Item -ItemType Directory -Path .\artifacts\v181 -Force | Out-Null
+New-Item -ItemType Directory -Path .\artifacts\v182 -Force | Out-Null
 foreach ($suite in 'locale_test','ply_test','flight_test','combat_test','encounter','campaign_test','boss_test','upgrade_test','workshop_test','upgrade_pace','difficulty_test','difficulty_route','pace_smoke','pace_advanced','pace_cannon','playables_test','pilots_test','pilot_deck_test','career_test','career_deck_test','experience_test','settlement_test') {
-    if (!(Test-Path "./artifacts/v181/$suite.log")) { New-Item -ItemType File -Path "./artifacts/v181/$suite.log" | Out-Null }
-    & $godot --headless --path game --log-file "../artifacts/v181/$suite.log" --script "../dev/$suite.gd"
+    if (!(Test-Path "./artifacts/v182/$suite.log")) { New-Item -ItemType File -Path "./artifacts/v182/$suite.log" | Out-Null }
+    & $godot --headless --path game --log-file "../artifacts/v182/$suite.log" --script "../dev/$suite.gd"
     if ($LASTEXITCODE) { throw "Failed $suite" }
 }
 ```
@@ -158,12 +164,12 @@ foreach ($suite in 'locale_test','ply_test','flight_test','combat_test','encount
 体验专项使用 `dev/experience_test.gd` 和 `dev/settlement_test.gd`。如需复现 99 组战斗输入，在上面 PowerShell 代码段之后运行以下命令。脚本会在独立测试目录写入 `trials.csv`。战役观察上限为 90 秒，无尽为 180 秒，包含刻意不恢复追击等情况，不能用它估算真人胜率。
 
 ```powershell
-New-Item -ItemType Directory -Path .\artifacts\v181\design-review -Force | Out-Null
-$trialLog = New-Item -ItemType File -Path .\artifacts\v181\design-review\replay.log -Force
+New-Item -ItemType Directory -Path .\artifacts\v182\design-review -Force | Out-Null
+$trialLog = New-Item -ItemType File -Path .\artifacts\v182\design-review\replay.log -Force
 & $godot --headless --path game --audio-driver Dummy --log-file $trialLog.FullName --script ../dev/experience_routes.gd
 ```
 
-轻舟测试使用临时只读的 `Qingzhou_17` 实例，横屏1280×720，端口5576。`dev/device.ps1` 用于安装、截图及触摸测试，截图保存在 `artifacts/v181/qa/`。新版处于轻松档、选关页高亮第一关时，用 `python dev/record_waves.py 1 map` 启动第一关，通关后可用 `python dev/record_waves.py 2 next` 测试第二关。脚本读取当前游戏进程的锁定与射程事件，发送普通触控，并用安卓screenrecord记录。输出目录为 `artifacts/v16/qa/`。旧版录制脚本仅适用于相应历史版本。
+轻舟测试使用临时只读的 `Qingzhou_17` 实例，横屏1280×720，端口5576。`dev/device.ps1` 用于安装、截图及触摸测试，截图保存在 `artifacts/v182/qa/`。新版处于轻松档、选关页高亮第一关时，用 `python dev/record_waves.py 1 map` 启动第一关，通关后可用 `python dev/record_waves.py 2 next` 测试第二关。脚本读取当前游戏进程的锁定与射程事件，发送普通触控，并用安卓screenrecord记录。输出目录为 `artifacts/v16/qa/`。旧版录制脚本仅适用于相应历史版本。
 
 ## Ply2D渲染流程
 
@@ -173,15 +179,27 @@ $trialLog = New-Item -ItemType File -Path .\artifacts\v181\design-review\replay.
 npm ci --prefix dev/ply --ignore-scripts --no-audit --no-fund
 node dev/ply/aircraft.mjs
 node dev/ply/land.mjs
+node dev/ply/relief.mjs
 node dev/ply/pilots.mjs
 .\build.ps1 -ImportOnly
 ```
 
 - `ply2d@0.1.1`的OBJ导入器读取自有机体。`createVolume`生成配色后的体素，`encodeStrip`导出PNG和`ply2d-stack/1`清单。每条带再通过`decodeStripVolume`校验。Ply2D坐标为x、前向、高度，Godot采用x、高度、负前向。
 - `stack.mjs`把不透明层的外表面合并为相邻矩形，二进制只存顶点、法线和索引。Godot从摄像机投影这些面，使用`texelFetch`从Ply2D原始切片逐像素取色，支持完整的俯仰、偏航、滚转和深度遮挡。网格在同机型之间共享，受击、涂装和升级参数各自独立。
+- `relief.mjs` 读取 `game/world/height.bin`，烘焙坡面受光、山谷遮蔽与近岸礁石分布。修改高度场后重新生成 `relief.png` 和 `littoral.bin`。细节只参与绘制，碰撞仍以原始高度场为准。
 - 树冠和云簇用Ply2D的`drawVolumeInverse`预渲染，安卓端使用原场景的树卡和天空采样。山体和海面仍由Godot着色器绘制，继续使用原高度场、碰撞和航路。飞行、特效、仪表和安卓生命周期留在Godot。参考[Ply2D官方仓库](https://github.com/danielwh2/ply2d)，许可随包收录在`game/ply/Ply2D-LICENSE.txt`。
 
 使用带显示输出的Godot运行`--path game --resolution 1280x720 --script ../dev/ply_gallery.gd`可生成机型展示图。`dev/compare_ply.ps1`以轻舟同航线录制的`free14.mp4`和`free15.mp4`输出左右对照视频。
+
+## 画面对照
+
+用带图形输出的 Godot 4.5.1 执行以下命令，输出位于 `artifacts/v182/visual/`。使用独立存档，固定输入和物理步长。录像模式需为每版预留约 260 MB。可用 `bench` 代替 `movie` 测试绘制开销，或用 `combat-only` 单独采集最后 120 帧。
+
+```powershell
+& .\tools\godot\Godot_v4.5.1-stable_win64_console.exe --path game --resolution 320x144 --audio-driver Dummy --disable-vsync --fixed-fps 30 --script ../dev/detail_replay.gd -- movie
+```
+
+如需复现前后对照，将同一采集脚本放进独立的 V1.8.1 工作副本，指定该副本的游戏目录运行一次。用 `python dev/detail_compare.py --reference 旧版帧目录 --seconds 6` 比较两组原始帧，依赖 NumPy 和 Pillow。详见[验收记录](release/Playables-v1.8.2/验收记录.md)。
 
 ## 资源维护
 

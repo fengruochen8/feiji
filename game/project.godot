@@ -2,9 +2,9 @@
 config_version=5
 [application]
 config/name="苍穹突击"
-config/version="1.8.1"
-config/version.web="1.8.1"
-config/version.playables="1.8.1"
+config/version="1.8.2"
+config/version.web="1.8.2"
+config/version.playables="1.8.2"
 run/main_scene="res://flight.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://world/arcade.png"

@@ -227,8 +227,9 @@ func fit_pixels():
 	# Use whole physical pixels, extending the horizon for wider Android screens.
 	var physical=Vector2(DisplayServer.window_get_size())
 	if physical.x<360. or physical.y<160. or physical.x<physical.y:physical=logical
-	var pitch_px=maxf(1.,round(physical.y/180.))
-	var rows=clampi(roundi(physical.y/pitch_px),156,216)
+	var pitch_px=maxf(1.,round(physical.y/360.))
+	# Size only on resize. A fixed grid keeps detail stable during combat.
+	var rows=clampi(roundi(physical.y/pitch_px),312,400)
 	var grid=Vector2i(roundi(rows*logical.x/logical.y),rows)
 	landscape.size=grid
 	plane_pixels.size=grid
@@ -362,6 +363,7 @@ func checkpoint_survival():
 func set_look(sky:int,paint:int):
 	world.set_theme_id(sky)
 	jet.set_livery(paint)
+	jet.set_sky_light(sky)
 
 func change_mode(next:String):
 	# The kill has already been credited. Keep the outcome visible if a ground
