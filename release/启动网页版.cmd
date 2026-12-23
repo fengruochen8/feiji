@@ -1,5 +1,5 @@
 @echo off
 cd /d "%~dp0"
-if exist "Web-v1.8.2\web\index.html" cd /d "Web-v1.8.2"
+if exist "Web-v1.9.0\web\index.html" cd /d "Web-v1.9.0"
 python launch_web.py
 if errorlevel 1 pause

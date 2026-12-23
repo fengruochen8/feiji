@@ -21,6 +21,18 @@ function createDeck(host,canvas) {
     host.send('clear')
   }
   const coarse=window.matchMedia('(pointer: coarse)')
+  host.finePointer=window.matchMedia('(pointer: fine)').matches
+  host.keyGuide=text=>{ document.getElementById('keys').textContent=text }
+  // Only the game canvas owns the secondary mouse button. Losing it must
+  // clear firing and steering even when the browser swallows mouseup.
+  canvas.addEventListener('contextmenu',e=>e.preventDefault())
+  function releaseMouse(e) {
+    if (e.pointerType==='mouse') host.send('pointer_exit')
+  }
+  canvas.addEventListener('pointerleave',releaseMouse)
+  canvas.addEventListener('pointercancel',releaseMouse)
+  window.addEventListener('blur',()=>host.send('clear'))
+  window.addEventListener('resize',()=>host.send('resize_input'))
   function size() {
     const narrow = main.clientWidth <= main.clientHeight * 1.09
     if (narrow !== host.portrait) {

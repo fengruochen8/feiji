@@ -28,7 +28,7 @@ func tick(n):
 	for i in n:app._physics_process(1./60.)
 func run():
 	app=load("res://flight.tscn").instantiate()
-	app.profile_path=ProjectSettings.globalize_path("res://../artifacts/v182/test-flight.cfg")
+	app.profile_path=ProjectSettings.globalize_path("res://../artifacts/v190/test-flight.cfg")
 	root.add_child(app)
 	app.set_physics_process(false)
 	ui=app.panel

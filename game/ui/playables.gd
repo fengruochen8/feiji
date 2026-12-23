@@ -36,6 +36,8 @@ func event(g,args):
 		return
 	if not active or g.get_tree().paused:return
 	if args[0]=="axis" and g.state=="fly":
+		u.devices.leave_canvas()
+		u.devices.desktop=false
 		u.stick=Vector2(args[1],args[2]).limit_length()
 		return
 	var key=str(args[1])
@@ -148,10 +150,26 @@ func describe(g):
 			keys.append("level"+str(i))
 			labels.append(u.loc(c.Difficulty.NAMES[i])+"  +%d XP"%u.roster.victory_xp(c.pilots,i))
 		focus="level"+str(c.difficulty)
+	elif menu=="controls":
+		var ctrl=g.controls
+		title="Mouse & keys" if en else "键鼠设置"
+		sub=("Press a key · Esc cancels" if en else "请按新键 · Esc 取消") if ctrl.waiting!="" else ("Select a binding" if en else "选择要修改的按键")
+		hint=ctrl.localized_notice(en) if ctrl.notice!="" else ("Duplicate keys swap. Use a physical keyboard." if en else "连接实体键盘后改键，重复键位会自动互换。")
+		keys=["controls_close","controls_tab0","controls_tab1"]
+		labels=[back,"Flight" if en else "飞行","Combat" if en else "作战"]
+		for action in ctrl.rows():
+			keys.append("controls_bind_"+action)
+			labels.append(ctrl.title(action,en)+"  "+("…" if action==ctrl.waiting else ctrl.key_label(action)))
+		keys+=["controls_steer","controls_swap","controls_reset"]
+		labels+=[("Mouse " if en else "指向 ")+(on if ctrl.steer else off),ctrl.mouse_name(true,en),"Reset" if en else "恢复默认"]
+		focus="controls_tab"+str(ctrl.tab)
+		if ctrl.waiting!="":hot="controls_bind_"+ctrl.waiting
 	elif menu=="options":
 		title=u.loc("设置")
 		keys=["close","difficulty","mute","music","gain","invert","safe"]
 		labels=[back,mode,sfx+" · "+(off if g.muted else on),("Music" if en else "音乐")+" · "+(on if c.music else off),("Stick" if en else "灵敏度")+" · "+u.loc(["柔和","标准","灵敏"][c.sensitivity]),pitch,assist]
+		keys.append("controls")
+		labels.append("Mouse & keys" if en else "键鼠设置")
 	elif menu=="hangar":
 		title=u.loc(c.PAINT_NAMES[u.preview])
 		keys=["close","workshop"]
@@ -219,6 +237,8 @@ func describe(g):
 		title=u.loc("飞行暂停")
 		keys=["resume","restart","home","invert","safe","mute"]
 		labels=[u.loc("继续飞行"),u.loc("重新飞行"),u.loc("返回首页"),pitch,assist,sfx+" · "+(off if g.muted else on)]
+		keys.append("controls")
+		labels.append("Mouse & keys" if en else "键鼠设置")
 		hot="resume"
 	else:
 		var won=g.state=="won"
@@ -240,7 +260,7 @@ func describe(g):
 	if flying:
 		if not g.combat:hint=u.loc("左侧滑动控制方向与升降  ·  按住加力提速")
 		elif b.danger():hint=u.loc("导弹来袭   /   立即翻滚")
-		elif b.chase_tip()!="":hint=u.loc(b.chase_tip())
+		elif b.chase_tip()!="":hint=u.loc(b.chase_tip()).replace(" T "," "+g.controls.key_label("follow")+" ")
 		elif b.notice>0.:hint=u.feedback(b.feedback)
 		elif b.rules.manual:hint=u.loc("手动驾驶，把准星移到提前量菱形上")
 		elif b.can_hit and not b.jam:hint=u.loc("已对准目标，按住右下角机炮")

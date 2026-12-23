@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const vm=require('node:vm')
 const zlib=require('node:zlib')
-const qa=__dirname+'/../../artifacts/v182/qa/'
+const qa=__dirname+'/../../artifacts/v190/qa/'
 const read=name=>fs.readFileSync(qa+'unpack/'+name)
 const config=JSON.parse(read('index.html').toString().match(/const config = (\{.*\})/)[1])
 assert.deepEqual(config.persistentPaths,[])

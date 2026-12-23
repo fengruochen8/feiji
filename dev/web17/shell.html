@@ -63,9 +63,6 @@ async function launch() {
   await Promise.all([ready,engineCode])
   await SkyHost.whenRunning()
   document.documentElement.lang = SkyHost.english ? 'en' : 'zh-CN'
-  document.getElementById('keys').textContent = SkyHost.english
-    ? 'WASD  Fly    J  Guns    K  Missile    Q  Roll    T  Chase    Tab  Target    P  Pause'
-    : 'WASD  操纵    J  机炮    K  导弹    Q  翻滚    T  追击    Tab  换目标    P  暂停'
   await engine.startGame({
     canvas:board,
     locale:SkyHost.english?'en':'zh-CN',

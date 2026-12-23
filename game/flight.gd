@@ -75,6 +75,7 @@ var clearance=0.
 var alert_time=0.
 var start_position=Vector3(0,151,2400)
 var settings=ConfigFile.new()
+var controls=preload("res://ui/bindings.gd").new()
 var best_kills=0
 var personal_best=0.
 var boost=false
@@ -131,6 +132,7 @@ func _ready():
 	else:
 		english=settings.get_value("pilot","language",default_lang)=="en"
 	campaign.read_progress(settings)
+	controls.read(settings)
 	if hosted:
 		best_kills=maxi(campaign.personal,clampi(int(settings.get_value("pilot","best_kills",0)),0,2147483647))
 	safe=settings.get_value("pilot","safe",true)
@@ -191,8 +193,21 @@ func _ready():
 	if host!=null:
 		host_event=JavaScriptBridge.create_callback(_on_host_event)
 		host.connectGame(host_event)
+		update_keys()
 		RenderingServer.frame_post_draw.connect(_game_ready,CONNECT_ONE_SHOT)
 	print("SkyAssault ",ProjectSettings.get_setting_with_override("application/config/version")," Campaign | Ready | ",DisplayServer.get_name()," ",RenderingServer.get_video_adapter_name())
+
+func update_keys():
+	if not web_deck or host.keyGuide==null:return
+	var guide=controls.key_label("move_up")+controls.key_label("move_left")+controls.key_label("move_down")+controls.key_label("move_right")
+	var mouse="Mouse" if english else "鼠标"
+	if controls.steer:guide=mouse+" / "+guide
+	guide+="    "+panel.devices.mouse_label(self,true)+"/"+controls.key_label("gun")+("  Guns" if english else "  机炮")
+	guide+="    "+panel.devices.mouse_label(self,false)+"/"+controls.key_label("missile")+("  Missile" if english else "  导弹")
+	guide+="    "+controls.key_label("boost")+" / "+controls.key_label("brake")+("  Speed" if english else "  加减速")
+	guide+="    "+controls.key_label("roll")+("  Roll" if english else "  翻滚")
+	guide+="    P  "+("Pause" if english else "暂停")
+	host.keyGuide(guide)
 
 func _game_ready():
 	if web_deck:
@@ -214,6 +229,8 @@ func _on_host_event(args):
 			AudioServer.set_bus_mute(0,not host.sound)
 			panel.queue_redraw()
 		"sound":AudioServer.set_bus_mute(0,get_tree().paused or not host.sound)
+		"pointer_exit":panel.devices.leave_canvas()
+		"resize_input":panel.reset_inputs()
 		"framing":web_framing=clampf(float(args[1]),0.,1.)
 		"tap","down","up","axis","clear":
 			portable.event(self,args)
@@ -239,6 +256,8 @@ func fit_pixels():
 		surface.size=logical
 
 func save_choices():
+	controls.write(settings)
+	update_keys()
 	personal_best=maxf(personal_best,distance)
 	for k in ["safe","muted","invert"]:
 		settings.set_value("pilot",k,get(k))
@@ -421,7 +440,7 @@ func set_audio():
 	mix.score(state,campaign.music and (hosted or not muted),combat)
 
 func action(key:String):
-	if panel.menu!="" or key in ["map","hangar","options","next","target","difficulty","workshop","pilots","career","daily","talents","retry_save"]:
+	if panel.menu!="" or key in ["map","hangar","options","controls","next","target","difficulty","workshop","pilots","career","daily","talents","retry_save"]:
 		if panel.menu_action(key):return
 	match key:
 		"combat","launch":
@@ -453,7 +472,8 @@ func action(key:String):
 			panel.queue_redraw()
 		"roll":
 			if state=="fly" and stunt<=0.:
-				roll_dir=-1. if (panel.stick.x<-.12 or bank<-.15 and panel.stick.x<.12) else 1.
+				var turn=panel.axes().x
+				roll_dir=-1. if (turn<-.12 or bank<-.15 and turn<.12) else 1.
 				stunt=battle.ROLL_LENGTH
 				if combat:battle.evade()
 		"lang_en","lang_zh":
@@ -474,6 +494,8 @@ func action(key:String):
 			get_tree().quit()
 
 func _notification(what):
+	if what==NOTIFICATION_WM_MOUSE_EXIT and is_instance_valid(panel):
+		panel.devices.leave_canvas()
 	if hosted:return
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if state=="fly":change_mode("pause")
@@ -519,8 +541,8 @@ func _physics_process(dt):
 	stick.x=clampf(stick.x,-1.,1.)
 	stick.y=clampf(stick.y,-1.,1.)
 	if combat:stick=battle.pilot_axes(stick,dt)
-	boost=panel.held("boost") or Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_UP)
-	braking=panel.held("brake") or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_DOWN)
+	boost=panel.held("boost")
+	braking=panel.held("brake")
 	var x=stick.x
 	var lift=(-1. if not invert else 1.)*stick.y
 	var pos=jet.position
@@ -584,7 +606,7 @@ func _physics_process(dt):
 	camera_roll=lerpf(camera_roll,-bank*.34,1.-exp(-dt*3.75))
 	apply_pose(dt)
 	if combat:
-		battle.tick(dt,velocity*speed,panel.held("gun") or Input.is_key_pressed(KEY_J))
+		battle.tick(dt,velocity*speed,panel.held("gun"))
 		effects.sync(battle,cam)
 		if battle.ended!="":
 			change_mode(battle.ended)

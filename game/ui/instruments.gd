@@ -8,6 +8,7 @@ const dim=Color(.977,.974,1.,.69)
 var game
 var version_text="V"+str(ProjectSettings.get_setting_with_override("application/config/version"))
 var touches={}
+var devices=preload("res://ui/flight_input.gd").new()
 var tap_starts={}
 var origin=Vector2.ZERO
 var stick=Vector2.ZERO
@@ -39,6 +40,8 @@ var column=0.
 
 func _ready():
 	get_viewport().size_changed.connect(resize_hud)
+	devices.desktop=not OS.has_feature("mobile") and DisplayServer.get_name()!="headless"
+	if game.web_deck:devices.desktop=bool(game.host.finePointer)
 	resize_hud()
 func resize_hud():
 	var s=get_viewport_rect().size
@@ -55,15 +58,16 @@ func resize_hud():
 	queue_redraw()
 
 func reset_inputs():
+	devices.reset()
 	touches.clear()
 	tap_starts.clear()
 	stick=Vector2.ZERO
 	origin=Vector2(164+pad,H-153)
-func held(what):return touches.values().has(what)
+func held(what):return touches.values().has(what) or devices.held(what)
 func axes():
-	var a=stick
-	var keyboard=Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
-	if keyboard.length_squared()>0.:a=keyboard.limit_length()
+	var a=devices.steering(self)
+	# The pointer has its own calibrated neutral zone, unlike a thumbstick.
+	if devices.pointing and not devices.moving_keys() and stick.is_zero_approx():return a
 	return Vector2(curve(a.x),curve(a.y))
 func curve(x):
 	var mag=clampf((absf(x)-.068)/.932,0.,1.)
@@ -147,12 +151,39 @@ func hit(p):
 		if game.combat and game.state in ["lost","crash"] and Rect2(column-130,H*.5+208,260,55).has_point(p):return "difficulty"
 		if game.state=="won" and Rect2(column-95,H*.5+208,190,54).has_point(p):return "restart"
 		if game.state=="pause":
+			if controls_rect().has_point(p):return "controls"
 			for i in 3:
 				if Rect2(column-288,H*.5-90+62*i,576,56).has_point(p):return ["safe","invert","mute"][i]
-			if Rect2(column-95,H*.5+207,190,60).has_point(p):return "home"
+			if Rect2(column-284,H*.5+207,270,60).has_point(p):return "home"
 	return ""
 func _input(e):
-	if e is InputEventKey and e.pressed and not e.echo:
+	if e is InputEventMouseMotion:
+		if game.state=="fly":devices.mouse_motion(self,e)
+		return
+	if e is InputEventMouseButton:
+		if game.state=="fly":
+			devices.mouse_button(self,e)
+			return
+		# Only ordinary left clicks emulate menu taps. In flight both buttons
+		# are actual weapons, never a synthetic finger on the left stick.
+		if e.button_index!=MOUSE_BUTTON_LEFT:return
+		var click=InputEventScreenTouch.new()
+		click.index=-50
+		click.position=e.position
+		click.pressed=e.pressed
+		click.canceled=e.canceled
+		devices.desktop=true
+		e=click
+	if e is InputEventKey:
+		if not e.pressed:
+			devices.keyboard(self,e)
+			return
+		if e.echo:return
+		if menu=="controls" and game.controls.waiting!="":
+			game.controls.capture(game,e)
+			queue_redraw()
+			return
+		if e.ctrl_pressed or e.alt_pressed or e.meta_pressed:return
 		if menu!="":
 			if e.keycode in [KEY_ESCAPE,KEY_P]:game.action("close")
 			elif menu=="career" and e.keycode in [KEY_LEFT,KEY_RIGHT]:game.action("tab"+str(posmod(logbook.page+(1 if e.keycode==KEY_RIGHT else -1),4)))
@@ -170,19 +201,17 @@ func _input(e):
 			elif game.state=="start":game.action("combat")
 			elif game.state=="won":game.action("next")
 			elif game.state!="fly":game.action("restart")
-		elif e.keycode==KEY_TAB:game.action("target")
-		elif e.keycode==KEY_K:game.action("missile")
-		elif e.keycode==KEY_T:game.action("follow")
+		elif game.state=="fly":devices.keyboard(self,e)
 		elif e.keycode==KEY_B:game.action("career")
 		elif e.keycode==KEY_I and game.state=="start":game.action("pilots")
 		elif e.keycode==KEY_F and game.state=="start":game.action("launch")
-		elif e.keycode==KEY_Q:game.action("roll")
-		elif e.keycode==KEY_C and game.state=="fly":game.action("cinematic")
-		elif e.keycode==KEY_H:game.action("hud")
-		elif e.keycode==KEY_R:game.action("restart")
+		elif e.keycode==KEY_R and game.state!="start":game.action("restart")
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
+			if e.index>=0:
+				devices.desktop=false
+				devices.leave_canvas()
 			var k=hit(e.position)
 			if k=="":return
 			touches[e.index]=k
@@ -301,6 +330,9 @@ func pixel_wing(p:Vector2,scale:float,c:Color):
 	px(Rect2(p+Vector2(-4,-4)*scale,Vector2(10,4)*scale),cream)
 func _draw():
 	if cinematic and game.state=="fly":return
+	if menu=="controls":
+		game.controls.draw(self)
+		return
 	if menu=="career":
 		logbook.draw(self)
 		return
@@ -434,7 +466,9 @@ func dashboard():
 				hline(p+Vector2(s*9,0),p+Vector2(s*27,0),dim,2)
 			ring(p,7,dim,2.)
 			px(Rect2(p-Vector2(2,2),Vector2(4,4)),paper)
-		if not game.portable.active:
+		if devices.desktop and not game.portable.active:
+			devices.draw_panel(self)
+		elif not game.portable.active:
 			outline_plate(Rect2(origin-Vector2(91,91),Vector2(182,182)),Color(ink,.24),Color(paper,.53))
 			for i in range(4):
 				var v=Vector2.UP.rotated(i*PI*.5)
@@ -464,12 +498,17 @@ func dashboard():
 					if game.combat and game.stunt>0.:
 						px(Rect2(pos2.x-33,pos2.y+32,66,5),ink)
 						px(Rect2(pos2.x-33,pos2.y+32,66*(1.-game.stunt/game.battle.ROLL_LENGTH),5),mint if game.battle.roll_guard() else gold)
-		if game.flight_time<5.2 and not game.combat:
+		if game.flight_time<5.2 and not game.combat and devices.desktop and not game.portable.active:
+			var help_text=("Move to steer  /  Center to level" if game.english else "移动鼠标转向  ·  回到中央平飞") if game.controls.steer else ("Keyboard flight" if game.english else "键盘操纵")
+			outline_plate(Rect2(column-190,H-67,380,36),Color(ink,.72),blue)
+			label(help_text,column,H-43,18,cream,true)
+		elif game.flight_time<5.2 and not game.combat:
 			outline_plate(Rect2(column-238,H-67,476,36),Color(ink,.68),blue)
 			label(loc("左侧滑动控制方向与升降  ·  按住加力提速"),column,H-43,18,cream,true,0)
 	if game.warning!="":
 		outline_plate(Rect2(column-91,95,182,34),Color(ink,.66),ember)
 		label(game.warning,column,119,19,cream,true,0)
+	devices.draw_pointer(self)
 func pause_panel():
 	for y in range(0,int(H),6):
 		px(Rect2(0,y,W,6),Color(ink,.22 if posmod(y/6,2)==0 else .30))
@@ -495,7 +534,8 @@ func pause_panel():
 			label(b+"  >",column+189,y+35,18 if game.english else 20,orange,true,0)
 		button(Rect2(column-284,cy+126,270,67),loc("重新飞行"),false)
 		button(Rect2(column+18,cy+126,266,67),loc("继续飞行"),true)
-		label(loc("< 返回首页 >"),column,cy+242,19,lavender,true,0)
+		label(loc("< 返回首页 >"),column-149,cy+242,19,lavender,true,0)
+		controls_button()
 	elif game.combat:
 		debrief(cy)
 	else:
@@ -628,7 +668,7 @@ func combat_display():
 	label(loc("击落"),stat.x-31,stat.y+7,19,cream,true)
 	letters("%d/%d"%[b.kills,b.total] if b.total else str(b.kills),stat.x+40,stat.y+9,3,paper,true)
 	var ready=b.lock>=1. and b.reload<=0. and b.ammo>0
-	if not game.portable.active:
+	if not game.portable.active and not devices.desktop:
 		var gun=pos("gun")
 		var lit=coral if b.jam else (mint if b.can_hit else gold)
 		var gun_fill=Color("154642e6") if b.rules.assisted and b.can_hit and not b.jam else Color(ink,.64)
@@ -672,10 +712,28 @@ func combat_display():
 		plate(Rect2(column-139,H-151,278,40),Color(ink,.77))
 		label(msg,column,H-123,20 if game.english else 22,coral if alert else gold,true)
 	var tip=b.chase_tip()
+	if devices.desktop and not game.portable.active:
+		if b.danger() or b.notice>0. or b.incoming>0. or b.hurt>0.:return
+		var msg=""
+		if b.resume_chase and game.campaign.difficulty==0:
+			msg="Center to resume chase" if game.english else "方向回中后恢复追击"
+		elif tip!="":
+			msg=(("Press %s to chase" if game.english else "按 %s 恢复追击")%game.controls.key_label("follow"))
+		elif b.stage==0 and b.wave==1 and b.time<11.:
+			if b.can_hit and b.gun_rounds==0:
+				msg=("Hold %s to fire" if game.english else "按住鼠标%s发射机炮")%devices.mouse_label(game,true)
+			elif ready and b.rockets_used==0:
+				msg=("Locked  /  %s to launch" if game.english else "已锁定  ·  鼠标%s发射导弹")%devices.mouse_label(game,false)
+			elif not b.tracking and not b.rules.manual:
+				msg=("Press %s to chase" if game.english else "按 %s 开启追击")%game.controls.key_label("follow")
+		if msg!="":
+			plate(Rect2(column-182,H-65,364,36),Color(ink,.82))
+			label(msg,column,H-40,18,cream,true)
+		return
 	if tip!="" and not b.danger() and not game.portable.active:
 		if b.waiting<=0. and (b.stage==0 or b.time>=5.):
 			plate(Rect2(column-188,H-65,376,36),Color(ink,.9))
-			label(loc(tip),column,H-40,19,mint,true)
+			label(loc(tip).replace(" T "," "+game.controls.key_label("follow")+" "),column,H-40,19,mint,true)
 	elif b.stage==0 and b.wave==1 and not b.foes.is_empty() and b.notice<=0. and b.incoming<=0. and b.hurt<=0.:
 		var txt=""
 		if b.rules.assisted:
@@ -865,8 +923,17 @@ func confirm_rect():
 	return Rect2(column+145,H*.5+142,318,70)
 func close_rect():
 	return Rect2(column-490,H*.5-265,130,55)
+func controls_rect():
+	if game.state=="pause":return Rect2(column+18,H*.5+206,266,48)
+	return Rect2(column-444,H*.5+186,424,58)
+func controls_button():
+	var rect=controls_rect()
+	outline_plate(rect,Color("153552"),mint)
+	label("Mouse & keys   >" if game.english else "键鼠设置   >",rect.get_center().x,rect.get_center().y+7,20,mint,true)
 func menu_hit(p):
 	var c=game.campaign
+	if menu=="controls":return game.controls.hit(self,p)
+	if menu=="options" and controls_rect().has_point(p):return "controls"
 	if close_rect().grow(10).has_point(p):return "close"
 	if menu=="career":return logbook.hit(self,p)
 	if menu=="pilots":return roster.hit(self,p)
@@ -882,6 +949,15 @@ func menu_hit(p):
 	return ""
 func menu_action(k):
 	var c=game.campaign
+	if menu=="controls":
+		game.controls.activate(game,"controls_close" if k=="close" else k)
+		queue_redraw()
+		return true
+	if k=="controls" and (menu=="options" or (game.state=="pause" and menu=="")):
+		reset_inputs()
+		game.controls.activate(game,"controls_open")
+		queue_redraw()
+		return true
 	if menu=="career":
 		logbook.handle(self,k)
 		queue_redraw()
@@ -1074,7 +1150,17 @@ func draw_menu():
 			label(k,rect.position.x+20,cy+8,21,cream)
 			label(v+"  >",rect.end.x-97,cy+8,18 if game.english else 20,gold,true)
 		var tips=[[loc("追击"),loc(["松开摇杆后恢复追击","自动跟随，推摇杆接管","点击追击跟随目标  ·  推杆接管","现实模式需手动驾驶"][c.difficulty])],[loc("换目标"),loc("点敌机或左上雷达") if c.difficulty<2 else loc("点击左上角的圆形雷达")],[loc("机炮"),loc("准星变绿，按住连射") if c.difficulty!=3 else loc("瞄准前方的菱形提示")],[loc("导弹"),loc("保持对准%.1f秒后发射")%Difficulty.LOCK_TIMES[c.difficulty]],[loc("翻滚"),loc("规避机炮和来袭导弹")]]
+		if devices.desktop:
+			var input=game.controls
+			var en=game.english
+			tips[0][1]=input.key_label("follow")+("  /  Toggle chase" if en else "  /  开关自动追击") if c.difficulty!=3 else loc("现实模式需手动驾驶")
+			tips[1][1]=input.key_label("target")+("  /  Click radar" if en else "  /  点击雷达")
+			tips[2][1]=devices.mouse_label(game,true)+"  /  "+input.key_label("gun")+("  ·  Hold to fire" if en else "  ·  按住连射")
+			tips[3][1]=devices.mouse_label(game,false)+"  /  "+input.key_label("missile")+("  ·  After lock" if en else "  ·  锁定后发射")
+			tips[4][1]=input.key_label("roll")+("  /  Evade" if en else "  /  规避来袭导弹")
 		for j in 5:
 			label(tips[j][0],column+22,y-119+65*j,21,mint)
 			label(tips[j][1],column+120,y-119+65*j,18 if game.english else 20,paper)
-		label(loc("音乐与音效可单独关闭   ·   进度由 YouTube 保存" if game.hosted else "静音会同时关闭音乐和音效   ·   本机自动保存"),column,y+221,19,lavender,true)
+		controls_button()
+		var saved_at=("YouTube save" if game.hosted else "Local save") if game.english else ("YouTube 自动保存" if game.hosted else "本机自动保存")
+		label(saved_at,column+249,y+223,19,lavender,true)

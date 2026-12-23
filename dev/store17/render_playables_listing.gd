@@ -106,7 +106,7 @@ func write_art(name: String, expected: Vector2i) -> int:
 	var image := viewport.get_texture().get_image()
 	# Godot performs any final scaling to the portal's exact pixel dimensions.
 	image.resize(expected.x, expected.y, Image.INTERPOLATE_NEAREST)
-	var result := image.save_png(ProjectSettings.globalize_path("res://../release/Playables-v1.8.2/Listing/" + name))
+	var result := image.save_png(ProjectSettings.globalize_path("res://../release/Playables-v1.9.0/Listing/" + name))
 	print("STORE17_SAVE_RESULT=", result)
 	return result
 

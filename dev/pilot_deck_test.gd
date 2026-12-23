@@ -2,7 +2,7 @@ extends "playables_test.gd"
 ## Portrait pilot-deck contract.  This deliberately uses the same in-memory
 ## Playables host as playables_test, but its own profile path and focused route.
 
-const DECK_PROFILE = "res://../artifacts/v182/pilot-deck-test.cfg"
+const DECK_PROFILE = "res://../artifacts/v190/pilot-deck-test.cfg"
 
 func run() -> void:
 	var profile := ProjectSettings.globalize_path(DECK_PROFILE)

@@ -51,6 +51,15 @@
 /release/Playables-v1.8.2/Listing/*
 !/release/Playables-v1.8.2/Listing/metadata-draft.md
 !/release/Playables-v1.8.2/Listing/thumbnail-*.png
+!/release/Playables-v1.9.0/
+/release/Playables-v1.9.0/*
+!/release/Playables-v1.9.0/本机试玩.cmd
+!/release/Playables-v1.9.0/试玩与提审.md
+!/release/Playables-v1.9.0/验收记录.md
+!/release/Playables-v1.9.0/Listing/
+/release/Playables-v1.9.0/Listing/*
+!/release/Playables-v1.9.0/Listing/metadata-draft.md
+!/release/Playables-v1.9.0/Listing/thumbnail-*.png
 *.apk
 *.aab
 *.idsig

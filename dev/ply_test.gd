@@ -1,7 +1,7 @@
 extends "campaign_test.gd"
 
 func test():
-	path=ProjectSettings.globalize_path("res://../artifacts/v182/stack-test.cfg")
+	path=ProjectSettings.globalize_path("res://../artifacts/v190/stack-test.cfg")
 	var cfg=ConfigFile.new()
 	cfg.set_value("pilot","muted",true)
 	cfg.save(path)

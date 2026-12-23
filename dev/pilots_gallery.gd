@@ -1,6 +1,6 @@
 extends "campaign_test.gd"
 # Generate real menu and post-flight views from an isolated pilot profile.
-const OUT="res://../artifacts/v182/"
+const OUT="res://../artifacts/v190/"
 var canvas=SubViewport.new()
 
 func snap(label):

@@ -1,7 +1,7 @@
 extends "campaign_test.gd"
 
 func test():
-	path=ProjectSettings.globalize_path("res://../artifacts/v182/locale.cfg")
+	path=ProjectSettings.globalize_path("res://../artifacts/v190/locale.cfg")
 	var old=ConfigFile.new()
 	old.set_value("pilot","safe",false)
 	old.set_value("pilot","distance",1600.)
