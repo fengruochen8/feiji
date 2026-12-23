@@ -4,12 +4,12 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 import hashlib,json,re,shutil,statistics
 
 root=Path(__file__).resolve().parents[2]
-version='1.7.1'
-folder=root/'release/Playables-v1.7.1'
+version='1.7.2'
+folder=root/'release/Playables-v1.7.2'
 dev=root/'dev/web17'
-evidence=root/'artifacts/v171'
+evidence=root/'artifacts/v172'
 proof=evidence/'regression'
-base='SkyAssault-v1.7.1'
+base='SkyAssault-v1.7.2'
 game=folder/(base+'-Playables.zip')
 report=json.loads((evidence/'bundle.json').read_text(encoding='utf8'))
 hashfile=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -20,7 +20,7 @@ with ZipFile(game) as z:
     assert not {'fixture.js','preview.py','csp.txt'} & set(z.namelist())
     for entry in z.namelist():
         assert z.read(entry)==(evidence/'qa/unpack'/entry).read_bytes()
-standalone=root/'release/Web-v1.7.1'/(base+'-Web.zip')
+standalone=root/'release/Web-v1.7.2'/(base+'-Web.zip')
 web_report=json.loads((evidence/'standalone-web.json').read_text(encoding='utf8'))
 assert hashfile(standalone)==web_report['sha256']
 with ZipFile(standalone) as z:
@@ -41,7 +41,8 @@ assert (framing/'compare.png').is_file()
 summary=(proof/'summary.txt').read_text()
 assert all(s in summary for s in ['legacy_passes=351','playables_passes=16','failed_suites=none'])
 logs=[p for p in proof.glob('*.log') if p.name not in {'current.log','runner.log'}]
-assert len(logs)==16
+assert len(logs)==18 and "suites=18" in summary
+assert int(re.search(r'^pilot_passes=(\d+)$',summary,re.M)[1]) >= 37
 rows=[]
 for suite in ['pace_smoke','pace_advanced']:
     data=(proof/(suite+'.log')).read_text(encoding='utf8')
@@ -75,7 +76,8 @@ def archive(path,base_dir,files):
 kit=evidence/(base+'-Windows-Test.zip')
 source=evidence/(base+'-Source.zip')
 archive(kit,folder,release_files)
-src=[root/'README.md',root/'.gitignore',*logs,proof/'summary.txt',evidence/'bundle.json',evidence/'store/listing-qa.txt',
+src=[root/'README.md',root/'.gitignore',root/'build.ps1',*root.glob('docs/*.png'),*root.glob('dev/ply/*.*'),
+     root/'dev/fonts.py',root/'dev/device.ps1',evidence/'roster.png',evidence/'debrief.png',*logs,proof/'summary.txt',evidence/'bundle.json',evidence/'store/listing-qa.txt',
      *root.glob('dev/*.gd'),*(p for p in release_files if p!=game and preview not in p.parents)]
 src.extend([evidence/'standalone-web.json',root/'release/launch_web.py',root/'release/启动网页版.cmd',
             root/'release/启动网页版-v1.6.0.cmd',*framing.glob('*.png'),*framing.glob('*.json'),

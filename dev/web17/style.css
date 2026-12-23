@@ -51,3 +51,7 @@ button[data-action=roll]{grid-area:3/3/4/4}
   .flight{grid-template-rows:repeat(3,16cqw)}
   button{font-size:3.55cqw}
 }
+/* The pilot shortcut occupies a fourth row on the home deck. Fit short split views too. */
+.narrow #frame:has(button[data-action=pilots]){width:min(100cqw,74cqh)}
+.menu button[data-action=pilots]{color:#9cf2e6;border-color:#509aab}
+@media(max-aspect-ratio:2/3){.narrow #frame:has(button[data-action=pilots]){width:min(100cqw,60cqh)}}

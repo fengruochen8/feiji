@@ -259,6 +259,7 @@ func reset_run():
 	apply_pose(0.)
 	effects.clear()
 	battle.reset(self,combat)
+	if combat and state=="fly":campaign.pilots.begin_sortie()
 	if combat:effects.sync(battle,cam)
 
 func set_look(sky:int,paint:int):
@@ -266,11 +267,17 @@ func set_look(sky:int,paint:int):
 	jet.set_livery(paint)
 
 func change_mode(next:String):
+	var leaving_sortie=combat and (state=="fly" or state=="pause") and next not in ["fly","pause"]
+	if leaving_sortie:
+		campaign.pilots.settle(battle.kills,next=="won",next=="won" and campaign.is_boss_stage(campaign.stage))
 	if state=="fly":
 		frames=0
 		if combat and campaign.stage==campaign.ENDLESS and next not in ["won","lost","crash"]:campaign.personal=maxi(campaign.personal,battle.kills)
 		if combat and next in ["won","lost","crash"]:
 			campaign.grade(battle)
+		save_choices()
+	elif leaving_sortie:
+		if next in ["won","lost","crash"]:campaign.grade(battle)
 		save_choices()
 	panel.reset_inputs()
 	if next=="restart":
@@ -295,11 +302,21 @@ func change_mode(next:String):
 	if state in ["won","lost","crash"]:print("Debrief | ",state," | stage ",campaign.stage+1," | kills ",battle.kills," | hull ",battle.hull," | stars ",campaign.stars)
 	panel.queue_redraw()
 
+func select_pilot(id:int)->bool:
+	if state!="start" or panel.menu!="pilots":return false
+	var previous=campaign.pilots.active
+	if not campaign.pilots.select_pilot(id):return false
+	save_choices()
+	if saved:return true
+	campaign.pilots.select_pilot(previous)
+	campaign.store_progress(settings)
+	return false
+
 func set_audio():
 	mix.score(state,campaign.music and (hosted or not muted),combat)
 
 func action(key:String):
-	if panel.menu!="" or key in ["map","hangar","options","next","target","difficulty","workshop"]:
+	if panel.menu!="" or key in ["map","hangar","options","next","target","difficulty","workshop","pilots"]:
 		if panel.menu_action(key):return
 	match key:
 		"combat","launch":

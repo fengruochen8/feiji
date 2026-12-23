@@ -3,7 +3,7 @@ extends "campaign_test.gd"
 # On the manual tier use the virtual stick and the lead marker, never pursuit.
 func test():
 	for mode in 4:
-		path=ProjectSettings.globalize_path("res://../artifacts/v171/route%d.cfg"%mode)
+		path=ProjectSettings.globalize_path("res://../artifacts/v172/route%d.cfg"%mode)
 		var cfg=ConfigFile.new()
 		cfg.set_value("pilot","difficulty",mode)
 		cfg.set_value("pilot","muted",true)

@@ -1,6 +1,7 @@
 extends RefCounted
 # Campaign data belongs to the local pilot. Numbers are persisted by stable slot.
 const Difficulty=preload("res://combat/difficulty.gd")
+const Pilots=preload("res://combat/pilots.gd")
 const CHAPTER_SIZE=3
 const CHAPTERS=["群岛防线","极夜攻势"]
 const ENDLESS=CHAPTER_SIZE*2
@@ -127,6 +128,7 @@ var difficulty=Difficulty.Level.RELAXED
 var sensitivity=1
 var music=true
 var gear=preload("res://combat/upgrades.gd").new()
+var pilots=Pilots.new()
 
 func available(id:int)->bool:
 	# A V1.2 finisher can still replay Eclipse and Survival before trying Nightfall.
@@ -162,9 +164,11 @@ func read_progress(cfg:ConfigFile):
 	sensitivity=clampi(int(cfg.get_value("pilot","gain",1)),0,2)
 	stage=mini(completed,ENDLESS-1)
 	gear.load_pilot(cfg,self)
+	pilots.read_progress(cfg)
 
 func store_progress(cfg:ConfigFile):
 	gear.save_pilot(cfg)
+	pilots.store_progress(cfg)
 	for i in ENDLESS:
 		cfg.set_value("chapters","stars%d"%i,medals[i])
 		for mode in times_by_mode.size():

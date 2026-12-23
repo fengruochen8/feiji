@@ -76,7 +76,17 @@ func describe(g):
 	var back="Back" if en else "返回"
 	var hint=""
 	var menu=u.menu
-	if menu=="map":
+	if menu=="pilots":
+		var pilot=c.pilots
+		var i=u.preview
+		title=u.roster.callsign(u,i)+"   LV.%d"%pilot.level(i)
+		sub=u.roster.xp_label(pilot,i)
+		keys=["close","pick0","pick1","confirm"]
+		labels=[back,"Gale · Male" if en else "凌风 · 男","Lark · Female" if en else "云雀 · 女",u.roster.confirm_text(u)]
+		focus="pick"+str(i)
+		hot="confirm"
+		hint=("%d XP per kill, %d for victory and %d extra for a boss win." if en else "每击落 1 架 +%d，通关 +%d，首领关额外 +%d。")%[pilot.KILL_XP,pilot.VICTORY_XP,pilot.BOSS_VICTORY_XP]
+	elif menu=="map":
 		title=u.loc(c.TITLES[u.preview])
 		keys=["close","difficulty"]
 		labels=[back,mode]
@@ -130,6 +140,8 @@ func describe(g):
 		if c.completed==c.ENDLESS:title="Campaign clear" if en else "战役通关"
 		keys=["combat","launch","difficulty","map","workshop","hangar","options","sky","lang_zh" if en else "lang_en"]
 		labels=[u.loc("战役出击" if c.completed==0 else ("继续战役" if c.completed<c.ENDLESS else "再战赤冕")),u.loc("自由飞行"),mode,u.loc("选关"),u.loc("改装")+" · "+str(gear.points),u.loc("机库"),u.loc("设置"),u.loc(u.SKY_NAMES[c.free_sky]),"中文" if en else "EN"]
+		keys.append("pilots")
+		labels.append(("Pilot   " if en else "驾驶员   ")+u.roster.callsign(u,c.pilots.active)+"   LV.%d"%c.pilots.level(c.pilots.active))
 		hot="combat"
 	elif flying:
 		title=(("%d / %d"%[b.kills,b.total] if b.total else str(b.kills))+"  "+u.loc("击落")+"   ·   "+str(b.hull)+" HP") if g.combat else u.loc("自由飞行")
@@ -163,6 +175,9 @@ func describe(g):
 		keys=["restart","home"]
 		labels=[u.loc("重新飞行"),u.loc("返回首页")]
 		if g.combat:
+			var pilot=c.pilots
+			hint=u.roster.callsign(u,pilot.active)+"   LV.%d   +%d XP"%[pilot.level(pilot.active),pilot.earned]
+			if pilot.level(pilot.active)>pilot.before_level:hint+=("   LEVEL UP" if en else "   等级提升")
 			keys+=["workshop","next" if won else "difficulty"]
 			labels+=[u.loc("改装"),u.loc("下一关" if c.stage<c.ENDLESS-1 else "无尽空域") if won else mode]
 		hot="next" if won else "restart"

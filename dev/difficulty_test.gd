@@ -1,7 +1,7 @@
 extends SceneTree
 
 # V1.1 difficulty acceptance. The original tuning is available as Hard.
-const PROFILE="res://../artifacts/v171/difficulty-test.cfg"
+const PROFILE="res://../artifacts/v172/difficulty-test.cfg"
 const NAMES=["轻松","简单","困难","现实"]
 var failures=[]
 

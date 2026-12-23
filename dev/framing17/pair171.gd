@@ -1,5 +1,5 @@
 extends SceneTree
-const DEST="res://../artifacts/v171/framing/"
+const DEST="res://../artifacts/v172/framing/"
 var board=SubViewport.new()
 var bold=SystemFont.new()
 func _initialize():call_deferred("go")
@@ -31,8 +31,8 @@ func go():
 		var x=16+656*i
 		var accent="ffb55b" if i==0 else "72e8cf"
 		tile(x,24,6,26,accent)
-		label(x+18,14,"原视角" if i==0 else "新版视角", "fff3d8",24)
-		label(x+142,16,"V1.7.0" if i==0 else "V1.7.1 · 拉远并下移","9aaec8",17,225)
+		label(x+18,14,"手机近景" if i==0 else "桌面远景", "fff3d8",24)
+		label(x+142,16,"距离系数 1.21" if i==0 else "距离系数 1.42","9aaec8",17,225)
 		label(x+366,14,"翼展占宽   19.4%" if i==0 else "翼展占宽   16.3%",accent,22,270,HORIZONTAL_ALIGNMENT_RIGHT)
 		var img=Image.load_from_file(ProjectSettings.globalize_path(DEST+("chase-121.png" if i==0 else "chase-142.png")))
 		var t=TextureRect.new()

@@ -1,8 +1,7 @@
-"""Headless V1.7.1 regression runner.
+"""Headless V1.7.2 regression runner.
 
-Runs the pre-existing 15 Godot suites against their V1.7.1-only profiles and
-write one log per suite under artifacts/v171/regression.  It never uses the
-default player save, and leaves the V1.6 evidence intact.
+Runs combat, host and pilot suites in isolated profiles and writes one log
+per suite under artifacts/v172/regression. Never uses the player's save.
 """
 from __future__ import annotations
 
@@ -14,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GODOT = ROOT / "tools" / "godot" / "Godot_v4.5.1-stable_win64_console.exe"
 GAME = ROOT / "game"
-OUT = ROOT / "artifacts" / "v171" / "regression"
+OUT = ROOT / "artifacts" / "v172" / "regression"
 SUITES = [
     "boss_test.gd", "campaign_test.gd", "combat_test.gd", "difficulty_route.gd",
     "difficulty_test.gd", "encounter.gd", "flight_test.gd", "locale_test.gd",
@@ -23,6 +22,7 @@ SUITES = [
 ]
 EXPECTED_LEGACY_PASSES = 351
 PLAYABLES_SUITE = "playables_test.gd"
+PILOT_SUITES = ["pilots_test.gd", "pilot_deck_test.gd"]
 
 
 def run_suite(name):
@@ -50,9 +50,15 @@ def main() -> int:
         if not ok: failures.append(suite)
     playables_passes, ok = run_suite(PLAYABLES_SUITE)
     if not ok or playables_passes < 16: failures.append(PLAYABLES_SUITE)
+    pilot_passes = 0
+    for suite in PILOT_SUITES:
+        passed, ok = run_suite(suite)
+        pilot_passes += passed
+        if not ok or passed == 0: failures.append(suite)
     summary = (
-        f"suites={len(SUITES)}\nlegacy_passes={total_passes}\n"
+        f"suites={len(SUITES)+1+len(PILOT_SUITES)}\nlegacy_passes={total_passes}\n"
         f"expected_legacy_passes={EXPECTED_LEGACY_PASSES}\nplayables_passes={playables_passes}\n"
+        f"pilot_passes={pilot_passes}\n"
         f"failed_suites={','.join(failures) or 'none'}\n"
     )
     (OUT / "summary.txt").write_text(summary, encoding="utf-8")

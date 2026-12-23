@@ -6,10 +6,10 @@ import argparse, gzip, hashlib, json, re, subprocess
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-VERSION = '1.7.1'
-REPORTS_NAME = 'v171'
-RELEASE_NAME = 'Playables-v1.7.1'
-BASE_NAME = 'SkyAssault-v1.7.1'
+VERSION = '1.7.2'
+REPORTS_NAME = 'v172'
+RELEASE_NAME = 'Playables-v1.7.2'
+BASE_NAME = 'SkyAssault-v1.7.2'
 reports = root/'artifacts'/REPORTS_NAME
 qa = reports/'qa'
 stage = qa/'web'

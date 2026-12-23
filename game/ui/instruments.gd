@@ -28,6 +28,7 @@ func feedback(t:String)->String:
 func language_rect():
 	return Rect2(pad+52,33,170,55)
 
+var roster=preload("res://ui/roster.gd").new()
 var workshop=preload("res://ui/workshop.gd").new()
 var font:Font=preload("res://ui/pilot.ttf")
 var W=1280.
@@ -105,6 +106,7 @@ func hit(p):
 	if menu!="":return menu_hit(p)
 	if game.state=="start":
 		if language_rect().has_point(p):return "lang_en" if p.x<language_rect().get_center().x else "lang_zh"
+		if roster.home_rect(self).has_point(p):return "pilots"
 		if workshop.home_rect(self).has_point(p):return "workshop"
 		for i in 3:
 			if top_action(i).grow(5).has_point(p):return ["map","hangar","options"][i]
@@ -144,6 +146,7 @@ func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
 		if menu!="":
 			if e.keycode in [KEY_ESCAPE,KEY_P]:game.action("close")
+			elif menu=="pilots" and e.keycode in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:game.action("pick1" if e.keycode in [KEY_RIGHT,KEY_D] else "pick0")
 			elif e.keycode==KEY_ENTER:game.action("confirm")
 			return
 		if e.keycode in [KEY_ESCAPE,KEY_P]:
@@ -158,6 +161,7 @@ func _input(e):
 		elif e.keycode==KEY_TAB:game.action("target")
 		elif e.keycode==KEY_K:game.action("missile")
 		elif e.keycode==KEY_T:game.action("follow")
+		elif e.keycode==KEY_I and game.state=="start":game.action("pilots")
 		elif e.keycode==KEY_F and game.state=="start":game.action("launch")
 		elif e.keycode==KEY_Q:game.action("roll")
 		elif e.keycode==KEY_C and game.state=="fly":game.action("cinematic")
@@ -284,6 +288,9 @@ func pixel_wing(p:Vector2,scale:float,c:Color):
 	px(Rect2(p+Vector2(-4,-4)*scale,Vector2(10,4)*scale),cream)
 func _draw():
 	if cinematic and game.state=="fly":return
+	if menu=="pilots":
+		roster.draw(self)
+		return
 	if menu=="workshop":
 		workshop.draw(self)
 		return
@@ -340,11 +347,12 @@ func title():
 	px(Rect2(x,H-72,350,3),orange)
 	px(Rect2(x+362,H-72,28,3),cream)
 	if game.hosted and game.best_kills>0:
-		var score=Rect2(lang.end.x+16,lang.position.y,238,55)
+		var score=Rect2(lang.position.x,lang.end.y+16,218,48)
 		outline_plate(score,Color(ink,.78),gold)
 		label(("BEST KILLS  " if game.english else "最高击落   ")+str(game.best_kills),score.get_center().x,score.get_center().y+8,21,gold,true)
 	var c=game.campaign
 	label(loc("战役通关   ·   收集星级  %d / 18")%c.total_stars() if c.completed==c.ENDLESS else loc("第 %d-%d 关   /   ")%[c.chapter_index(c.stage)+1,c.stage%c.CHAPTER_SIZE+1]+loc(c.TITLES[c.stage]),x,H-43,20,cream)
+	roster.entry(self)
 	workshop.entry(self,workshop.home_rect(self))
 	for i in 3:
 		var area=top_action(i)
@@ -450,7 +458,8 @@ func pause_panel():
 	for y in range(0,int(H),6):
 		px(Rect2(0,y,W,6),Color(ink,.22 if posmod(y/6,2)==0 else .30))
 	var cy=H/2.
-	outline_plate(Rect2(column-354,cy-263,708,533),Color(ink,.96),lavender)
+	var extra=50. if game.combat and game.state!="pause" else 0.
+	outline_plate(Rect2(column-354,cy-263-extra,708,533+extra),Color(ink,.96),lavender)
 	for y in range(int(cy-238),int(cy+230),12):
 		for x in range(int(column-325),int(column+320),24):
 			if posmod(x/24+y/12,4)==0:px(Rect2(x,y,3,3),Color(cream,.08))
@@ -691,20 +700,21 @@ func debrief(cy):
 	elif win and c.is_boss_stage(b.stage):msg=loc(c.boss_name(b.stage))+loc("已击落")
 	elif not b.escort.is_empty() and b.escort.hp==0:msg=loc("护航失败")
 	elif survival:msg=loc("无尽空域结算")
-	label(loc(c.TITLES[b.stage])+"   /   "+c.CODE[b.stage]+"   ·   "+loc(Difficulty.NAMES[b.rules.level]),column,cy-204,20,lavender,true)
-	label(msg,column,cy-144,42,cream,true)
-	if win:stars(Vector2(column,cy-96),66,24,c.stars)
-	else:px(Rect2(column-206,cy-107,412,4),accent)
-	label(loc("击落 %d 架     /     机炮 %d     /     导弹 %d")%[b.kills,b.gun_kills,b.kills-b.gun_kills],column,cy-36,24,paper,true)
-	label(loc("作战时间 %.1f 秒    ·    剩余耐久 %d")%[b.elapsed if win else b.time,b.hull],column,cy+9,21,lavender,true)
+	label(loc(c.TITLES[b.stage])+"   /   "+c.CODE[b.stage]+"   ·   "+loc(Difficulty.NAMES[b.rules.level]),column,cy-270,20,lavender,true)
+	label(msg,column,cy-216,42,cream,true)
+	if win:stars(Vector2(column,cy-174),66,24,c.stars)
+	else:px(Rect2(column-206,cy-178,412,4),accent)
+	label(loc("击落 %d 架     /     机炮 %d     /     导弹 %d")%[b.kills,b.gun_kills,b.kills-b.gun_kills],column,cy-124,24,paper,true)
+	label(loc("作战时间 %.1f 秒    ·    剩余耐久 %d")%[b.elapsed if win else b.time,b.hull],column,cy-86,21,lavender,true)
 	if win:
-		label(loc("目标   通关  /  耐久60以上  /  %d秒内")%c.PAR[b.stage],column,cy+52,19,cream,true)
+		label(loc("目标   通关  /  耐久60以上  /  %d秒内")%c.PAR[b.stage],column,cy-48,19,cream,true)
 		var note=loc("本档最快  %.1f 秒")%c.records[b.stage]
 		if loc(c.freshly_unlocked)!="":note=loc("解锁涂装  ")+loc(c.freshly_unlocked)
 		if b.stage==c.ENDLESS-1:note=(loc("黑金涂装  /  无尽空域已解锁") if loc(c.freshly_unlocked)!="" else loc("无尽空域已开放"))
-		label(note,column,cy+91,20,accent,true)
-	elif survival:label(loc("坚持到第%d波    ·    最高击落 %d 架")%[b.wave,c.personal],column,cy+72,22,gold,true)
-	else:label(loc("优先击落橙色袭击机，保护白鹭号") if not b.escort.is_empty() else (loc("手动驾驶，瞄准机炮提前量菱形") if b.rules.manual else loc("用追击辅助转向，敌机开火时翻滚规避")),column,cy+72,19,cream,true)
+		label(note,column,cy-12,20,accent,true)
+	elif survival:label(loc("坚持到第%d波    ·    最高击落 %d 架")%[b.wave,c.personal],column,cy-26,22,gold,true)
+	else:label(loc("优先击落橙色袭击机，保护白鹭号") if not b.escort.is_empty() else (loc("手动驾驶，瞄准机炮提前量菱形") if b.rules.manual else loc("用追击辅助转向，敌机开火时翻滚规避")),column,cy-26,19,cream,true)
+	roster.result(self,cy)
 	button(Rect2(column-284,cy+126,270,67),loc("返回首页"),false)
 	button(Rect2(column+18,cy+126,266,67),(loc("下一关") if b.stage<c.ENDLESS-1 else loc("无尽空域")) if win else loc("再次出击"),true)
 	workshop.debrief(self)
@@ -833,6 +843,7 @@ func close_rect():
 func menu_hit(p):
 	var c=game.campaign
 	if close_rect().grow(10).has_point(p):return "close"
+	if menu=="pilots":return roster.hit(self,p)
 	if menu=="workshop":return workshop.hit(self,p)
 	if menu=="hangar" and workshop.hangar_rect(self).has_point(p):return "workshop"
 	if menu in ["options","map"] and difficulty_rect().grow(4.).has_point(p):return "difficulty"
@@ -845,6 +856,16 @@ func menu_hit(p):
 	return ""
 func menu_action(k):
 	var c=game.campaign
+	if menu=="pilots":
+		roster.handle(self,k)
+		queue_redraw()
+		return true
+	if k=="pilots":
+		if game.state=="start" and menu=="":
+			menu="pilots"
+			preview=c.pilots.active
+			queue_redraw()
+		return true
 	if menu=="workshop":
 		workshop.handle(self,k)
 		queue_redraw()
