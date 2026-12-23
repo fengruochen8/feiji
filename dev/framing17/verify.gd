@@ -1,6 +1,6 @@
 extends SceneTree
 # Visual QA only. Load an isolated profile and render into the web canvas dimensions.
-const DEST="res://../artifacts/v172/framing/"
+const DEST="res://../artifacts/v180/framing/"
 var canvas=SubViewport.new()
 var flight
 var results=[]

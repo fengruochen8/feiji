@@ -7,6 +7,8 @@ const Sound=preload("res://audio/engine.gd")
 var campaign=preload("res://combat/campaign.gd").new()
 var profile_path="user://pilot.cfg"
 var saved=true
+var sync_status="local"
+var day_check=0.
 var english=false
 var host
 var host_event
@@ -44,6 +46,11 @@ var telemetry_start=0
 var frames=0
 
 func _process(_dt):
+	day_check+=_dt
+	if day_check>=1. and state!="fly":
+		day_check=0.
+		if campaign.career.roll_day(campaign.career.today()):panel.logbook.received=0
+		if panel.menu=="career":panel.queue_redraw()
 	if web_deck:portable.tick(self,_dt)
 	if state!="fly":return
 	if frames==0:telemetry_start=Time.get_ticks_msec()
@@ -84,6 +91,7 @@ func _ready():
 	if hosted:
 		var data=host.readSave()
 		saved=host.canSave and (data=="" or settings.parse(data)==OK)
+		sync_status="ready" if saved else "blocked"
 		if not saved:
 			settings.clear()
 			host.blockSave()
@@ -183,8 +191,9 @@ func _on_host_event(args):
 		"framing":web_framing=clampf(float(args[1]),0.,1.)
 		"tap","down","up","axis","clear":
 			portable.event(self,args)
-		"failed","saved":
-			saved=args[0]=="saved"
+		"failed","saved","saving","retrying":
+			if sync_status!="blocked":sync_status=args[0]
+			saved=sync_status not in ["failed","blocked"]
 			panel.queue_redraw()
 
 func fit_pixels():
@@ -213,8 +222,49 @@ func save_choices():
 		if combat and state=="fly":best_kills=maxi(best_kills,battle.kills)
 		settings.set_value("pilot","best_kills",best_kills)
 		saved=host.writeSave(settings.encode_to_text(),best_kills)
-	else:saved=settings.save(profile_path)==OK
+		if OS.has_feature("web"):sync_status=str(host.saveState)
+		if not saved and sync_status!="blocked":sync_status="failed"
+	else:
+		saved=settings.save(profile_path)==OK
+		sync_status="local" if saved else "failed"
 	if not saved:push_warning("Unable to save pilot profile")
+
+func retry_profile():
+	if sync_status!="failed":return
+	if hosted and OS.has_feature("web"):host.retrySave()
+	else:save_choices()
+	panel.queue_redraw()
+
+# Fail closed on rejected writes. Asynchronous failures retain the newest
+# in-memory profile so that an explicit retry can send the whole snapshot.
+func career_action(key:String)->int:
+	if panel.menu!="career" or state not in ["start","won","lost","crash"]:return 0
+	if hosted and not host.canSave:return 0
+	var logbook=campaign.career
+	var p=campaign.pilots
+	var before=logbook.ranks[p.active].duplicate()
+	var points=campaign.gear.points
+	logbook.roll_day(logbook.today())
+	var prior=logbook.claimed
+	var amount=1
+	if key=="claim":
+		amount=logbook.collect(campaign.gear)
+		if amount==0:return 0
+	elif key=="respec":
+		if logbook.spent(p.active)==0:return 0
+		logbook.ranks[p.active].fill(0)
+	elif key in ["train0","train1","train2"]:
+		if not logbook.train(p,int(key.right(1))):return 0
+	else:return 0
+	save_choices()
+	if not saved:
+		logbook.ranks[p.active]=before
+		campaign.gear.points=points
+		logbook.claimed=prior
+		campaign.store_progress(settings)
+		return 0
+	if not muted:mix.effect("lock")
+	return amount
 
 func buy_part(part:int)->bool:
 	if panel.menu!="workshop" or state not in ["start","won","lost","crash"]:return false
@@ -259,7 +309,9 @@ func reset_run():
 	apply_pose(0.)
 	effects.clear()
 	battle.reset(self,combat)
-	if combat and state=="fly":campaign.pilots.begin_sortie()
+	if state=="fly":
+		campaign.career.begin()
+		if combat:campaign.pilots.begin_sortie()
 	if combat:effects.sync(battle,cam)
 
 func set_look(sky:int,paint:int):
@@ -267,18 +319,18 @@ func set_look(sky:int,paint:int):
 	jet.set_livery(paint)
 
 func change_mode(next:String):
-	var leaving_sortie=combat and (state=="fly" or state=="pause") and next not in ["fly","pause"]
-	if leaving_sortie:
-		campaign.pilots.settle(battle.kills,next=="won",next=="won" and campaign.is_boss_stage(campaign.stage))
-	if state=="fly":
-		frames=0
-		if combat and campaign.stage==campaign.ENDLESS and next not in ["won","lost","crash"]:campaign.personal=maxi(campaign.personal,battle.kills)
-		if combat and next in ["won","lost","crash"]:
-			campaign.grade(battle)
-		save_choices()
-	elif leaving_sortie:
-		if next in ["won","lost","crash"]:campaign.grade(battle)
-		save_choices()
+	var leaving=state in ["fly","pause"] and next not in ["fly","pause"]
+	if state=="fly":frames=0
+	if leaving:
+		if combat:
+			campaign.pilots.settle(battle.kills,next=="won",next=="won" and campaign.is_boss_stage(campaign.stage))
+			if next in ["won","lost","crash"]:campaign.grade(battle)
+			elif campaign.stage==campaign.ENDLESS:campaign.personal=maxi(campaign.personal,battle.kills)
+		campaign.career.finish(campaign,battle,battle.elapsed if combat and next=="won" else flight_time,combat,next=="won")
+	elif state=="fly":
+		campaign.career.clock_flight(flight_time)
+		if combat and campaign.stage==campaign.ENDLESS:campaign.personal=maxi(campaign.personal,battle.kills)
+	if state=="fly" or leaving:save_choices()
 	panel.reset_inputs()
 	if next=="restart":
 		state="fly"
@@ -316,7 +368,7 @@ func set_audio():
 	mix.score(state,campaign.music and (hosted or not muted),combat)
 
 func action(key:String):
-	if panel.menu!="" or key in ["map","hangar","options","next","target","difficulty","workshop","pilots"]:
+	if panel.menu!="" or key in ["map","hangar","options","next","target","difficulty","workshop","pilots","career","daily","talents","retry_save"]:
 		if panel.menu_action(key):return
 	match key:
 		"combat","launch":
@@ -364,7 +416,8 @@ func action(key:String):
 			else:panel.clean=not panel.clean
 			panel.queue_redraw()
 		"quit":
-			save_choices()
+			if state in ["fly","pause"]:change_mode("start")
+			else:save_choices()
 			get_tree().quit()
 
 func _notification(what):

@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess, re, statistics, json
 root = Path(__file__).resolve().parents[2]
-out = root/'artifacts/v172/framing'
+out = root/'artifacts/v180/framing'
 out.mkdir(exist_ok=True,parents=True)
 all_rows=[]
 for probe,baseline in [('advanced','pace_advanced'),('paced','pace_smoke')]:

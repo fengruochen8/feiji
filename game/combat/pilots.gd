@@ -1,7 +1,6 @@
 extends RefCounted
 
-# Pilot progression is deliberately cosmetic for this first version. Both pilots
-# fly with the same airframe values, so choosing a pilot never changes balance.
+# Level determines the training budget. Both pilots start with identical equipment.
 const MALE=0
 const FEMALE=1
 const COUNT=2

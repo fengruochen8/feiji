@@ -127,7 +127,7 @@ func draw(u):
 		meter(u,p,i,a+24,b+300,420,14)
 	var details="Kills +%d    /    Victory +%d    /    Boss win +%d extra" if en else "击落 +%d     /     通关 +%d     /     首领关额外 +%d"
 	u.label(details%[p.KILL_XP,p.VICTORY_XP,p.BOSS_VICTORY_XP],x-480,cy+211,19,u.cream)
-	u.label("LV.20 cap   ·   Same flight and weapon stats" if en else "满级 LV.20    ·    两位驾驶员的飞行和武器性能相同",x-480,cy+248,18,u.lavender)
+	u.label("LV.20 cap   ·   Train each pilot in Career" if en else "满级 LV.20    ·    在飞行生涯中为每位驾驶员单独加点",x-480,cy+248,18,u.lavender)
 	u.button(confirm_rect(u),confirm_text(u),true)
 	if not u.game.saved:u.label("Could not save selection" if en else "未能保存选择",x,cy+282,17,u.coral,true)
 

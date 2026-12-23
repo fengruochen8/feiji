@@ -129,6 +129,7 @@ var sensitivity=1
 var music=true
 var gear=preload("res://combat/upgrades.gd").new()
 var pilots=Pilots.new()
+var career=preload("res://combat/career.gd").new()
 
 func available(id:int)->bool:
 	# A V1.2 finisher can still replay Eclipse and Survival before trying Nightfall.
@@ -165,10 +166,12 @@ func read_progress(cfg:ConfigFile):
 	stage=mini(completed,ENDLESS-1)
 	gear.load_pilot(cfg,self)
 	pilots.read_progress(cfg)
+	career.load_profile(cfg,self)
 
 func store_progress(cfg:ConfigFile):
 	gear.save_pilot(cfg)
 	pilots.store_progress(cfg)
+	career.store_profile(cfg)
 	for i in ENDLESS:
 		cfg.set_value("chapters","stars%d"%i,medals[i])
 		for mode in times_by_mode.size():

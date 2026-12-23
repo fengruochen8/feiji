@@ -4,7 +4,7 @@ Set-Location -LiteralPath (Split-Path $PSScriptRoot)
 $adb = Join-Path $env:USERPROFILE 'AppData\Local\CodexAndroidBuild\sdk\platform-tools\adb.exe'
 $serial = 'emulator-5576'
 $pkg = 'com.chen.skyassault'
-New-Item -ItemType Directory -Path ./artifacts/v172/qa -Force | Out-Null
+New-Item -ItemType Directory -Path ./artifacts/v180/qa -Force | Out-Null
 function Invoke-SkyAndroid { & $adb -s $serial @args; if ($LASTEXITCODE) { throw "ADB failed $LASTEXITCODE" } }
 for ($i=0; $i -lt 12; $i++) {
  if ((& $adb devices | Out-String) -match 'emulator-5576\s+device') {break}
@@ -18,12 +18,12 @@ function Save-FlightScreen([string]$label) {
  $pi.CreateNoWindow=$true
  $pi.RedirectStandardOutput=$true
  $proc=[Diagnostics.Process]::Start($pi)
- $out=[IO.File]::Create((Join-Path (Get-Location) "artifacts\v172\qa\$label.png"))
+ $out=[IO.File]::Create((Join-Path (Get-Location) "artifacts\v180\qa\$label.png"))
  try{$proc.StandardOutput.BaseStream.CopyTo($out);$proc.WaitForExit()}finally{$out.Dispose()}
  "capture $label"
 }
 if ($Do -eq 'install') {
- Invoke-SkyAndroid install -r './release/SkyAssault-v1.7.2.apk'
+ Invoke-SkyAndroid install -r './release/SkyAssault-v1.8.0.apk'
  Invoke-SkyAndroid shell am start -S -W -n "$pkg/com.godot.game.GodotApp"
  Start-Sleep -Seconds 7
 }

@@ -1,6 +1,6 @@
 extends "campaign_test.gd"
 # Generate real menu and post-flight views from an isolated pilot profile.
-const OUT="res://../artifacts/v172/"
+const OUT="res://../artifacts/v180/"
 var canvas=SubViewport.new()
 
 func snap(label):
@@ -52,7 +52,30 @@ func test():
 	fly(0)
 	check(g.state=="won" and b.kills==14 and c.pilots.earned==190 and c.pilots.level(1)==2,"complete first mission with 190 XP and promotion")
 	await snap("debrief")
+	var book=c.career
+	var logui=ui.logbook
+	check(book.totals.kills==14 and book.totals.wins==1 and book.available(c.pilots)==1,"lifetime and skill budgets")
+	tap(logui.reward_rect(ui).get_center())
+	check(ui.menu=="career" and logui.page==3,"daily shortcut on the debrief")
+	await snap("daily")
+	var reward=book.bounty()
+	var credit=c.gear.points
+	tap(logui.action_rect(ui).get_center())
+	tap(logui.action_rect(ui).get_center())
+	check(reward>=70 and c.gear.points==credit+reward,"daily settlement pays exactly once")
+	for page in [0,2,1]:
+		tap(logui.tab_rect(ui,page).get_center())
+		check(logui.page==page,"touch career page "+str(page))
+		await snap(["profile","skills","medals"][page])
+	tap(logui.branch_rect(ui,1).end-Vector2(72,32))
+	check(book.ranks[1]==[0,1,0] and book.available(c.pilots)==0,"spent a point only on Lark")
+	await snap("trained")
 	g.english=true
+	for page in 4:
+		tap(logui.tab_rect(ui,page).get_center())
+		await snap(["profile-en","skills-en","medals-en","daily-en"][page])
+	tap(ui.close_rect().get_center())
+	check(g.state=="won" and ui.menu=="","career returns to debrief")
 	await snap("debrief-en")
 	g.action("home")
 	g.action("pilots")
@@ -69,6 +92,13 @@ func test():
 	g.action("home")
 	g.action("pilots")
 	await snap("both")
+	g.action("close")
+	press(KEY_B)
+	check(ui.menu=="career","keyboard shortcut opens career")
+	for page in [0,2,3]:
+		tap(logui.tab_rect(ui,page).get_center())
+		await snap(["two-flights","unused","two-medals","two-daily"][page])
+	check(book.totals.kills==26 and book.totals.wins==2 and book.ranks[0]==[0,0,0],"shared score and independent talents")
 	canvas.queue_free()
 	await create_timer(.4).timeout
 	quit(0 if issues.is_empty() else 1)

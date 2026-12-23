@@ -6,8 +6,8 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from urllib.parse import urlparse
 here=Path(__file__).resolve().parent
-release=here.parent if here.name=='LocalTest' else here.parents[1]/'release/Playables-v1.7.2'
-bundle=release/'SkyAssault-v1.7.2-Playables.zip'
+release=here.parent if here.name=='LocalTest' else here.parents[1]/'release/Playables-v1.8.0'
+bundle=release/'SkyAssault-v1.8.0-Playables.zip'
 csp=(here/'csp.txt').read_text(encoding='utf8').strip()
 args=argparse.ArgumentParser()
 args.add_argument('--open',action='store_true')
@@ -42,7 +42,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 with ThreadingHTTPServer(('127.0.0.1',opts.port),Handler) as server:
     url='http://127.0.0.1:%d/'%opts.port
-    print('Sky Assault 1.7.2 | Local simulator | '+url+' | Ctrl+C to stop',flush=True)
+    print('Sky Assault 1.8.0 | Local simulator | '+url+' | Ctrl+C to stop',flush=True)
     if opts.open:webbrowser.open(url)
     try: server.serve_forever()
     except KeyboardInterrupt: pass

@@ -36,6 +36,7 @@ var can_hit=false
 var ammo=4
 var reload=0.
 var hull=100
+var damage_taken=0
 var kills=0
 var gun_kills=0
 var rockets_used=0
@@ -71,6 +72,8 @@ func reset(owner,active:bool):
 	ammo=4
 	reload=0.
 	equipment=game.campaign.gear.stats()
+	if active:game.campaign.career.tune(equipment,game.campaign.pilots)
+	damage_taken=0
 	hull=equipment.hull
 	kills=0
 	gun_kills=0
@@ -224,6 +227,7 @@ func danger():
 	return false
 
 func hurt_player(damage:int):
+	damage_taken+=maxi(0,damage)
 	hull=maxi(0,hull-damage)
 	if hurt<=0.:sound("hurt")
 	hurt=.24

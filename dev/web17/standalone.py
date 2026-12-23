@@ -8,11 +8,11 @@ import build
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-version = '1.7.2'
-reports = root/'artifacts'/'v172'
+version = '1.8.0'
+reports = root/'artifacts'/'v180'
 qa = reports/'qa'/'standalone'
 stage = qa/'web'
-release = root/'release'/'Web-v1.7.2'
+release = root/'release'/'Web-v1.8.0'
 web = release/'web'
 target = release/f'SkyAssault-v{version}-Web.zip'
 engine = root/'tools/godot/Godot_v4.5.1-stable_win64_console.exe'
@@ -87,7 +87,7 @@ def build_web(reuse=False):
     for name,data in bundle.items(): (web/name).write_bytes(data)
     shutil.copy2(root/'release'/'launch_web.py',release/'launch_web.py')
     shutil.copy2(root/'release'/'启动网页版-v1.6.0.cmd',release/'启动网页版.cmd')
-    readme = '# Sky Assault Web v1.7.2\n\nDouble-click `启动网页版.cmd`, then open the local address shown in the window. Keep the `web` folder beside the launcher.\n'
+    readme = '# Sky Assault Web v1.8.0\n\nDouble-click `启动网页版.cmd`, then open the local address shown in the window. Keep the `web` folder beside the launcher.\n'
     (release/'README.md').write_text(readme,encoding='utf8')
     with ZipFile(target,'w',ZIP_DEFLATED) as archive:
         for name in sorted(bundle): archive.writestr('web/'+name,bundle[name])

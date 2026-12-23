@@ -1,7 +1,7 @@
 extends "difficulty_route.gd"
 func test():
 	for mode in [2,3]:
-		path=ProjectSettings.globalize_path("res://../artifacts/v172/peak%d.cfg"%mode)
+		path=ProjectSettings.globalize_path("res://../artifacts/v180/peak%d.cfg"%mode)
 		var cfg=ConfigFile.new()
 		cfg.set_value("pilot","difficulty",mode)
 		cfg.set_value("pilot","muted",true)

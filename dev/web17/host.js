@@ -1,14 +1,23 @@
-// Sky Assault 1.7. Only the official YouTube SDK owns persistence and lifecycle.
+// Sky Assault Playables bridge. YouTube is the only persistent store.
 function createSkyHost(sdk, dismiss) {
   if (!sdk || !sdk.game || !sdk.system) throw Error('YouTube Playables SDK unavailable')
-  let signal, running, wake, data = '', pending = null, saving = false
+  let signal, running, wake, data = '', pending = null, failed = null, saving = false
+  let retryTimer = 0, retryCount = 0, sequence = 0
   let previous = 0, confirmedBest = 0, sentBest = 0, sending = false
-  let readyRequested = false, readySent = false, result = null
+  let readyRequested = false, readySent = false
+  const AUTO_RETRIES = 2
+  const RETRY_DELAYS = [350, 1100]
   const size = value => new TextEncoder().encode(value).length
-  const valid = value => typeof value === 'string' && size(value) < 3 * 1024 * 1024
+  const wellFormed = value => !String.prototype.isWellFormed || value.isWellFormed()
+  const valid = value => typeof value === 'string' && wellFormed(value) && size(value) < 3 * 1024 * 1024
+  const clearRetry = () => { if (retryTimer) clearTimeout(retryTimer); retryTimer = 0 }
+  const publish = state => {
+    host.saveState = state
+    if (!host.paused && signal && ['saving','retrying','saved','failed'].includes(state)) signal(state)
+  }
   const host = {
     playable:true, english:true, sound:false, paused:false, canSave:false,
-    portrait:false, deck:null,
+    saveState:'ready', portrait:false, deck:null,
     bindAudio(context) {
       let restore = false
       this.audio = paused => {
@@ -42,26 +51,27 @@ function createSkyHost(sdk, dismiss) {
         signal?.('resume')
         this.deck?.freeze(false)
         announce()
-        report()
+        if (this.saveState !== 'ready') publish(this.saveState)
+        if (failed) scheduleRetry()
         postBest()
         flush()
       })
-      // A slow or failed read must never become permission to overwrite a cloud slot.
+      // Read before granting any write. A failed or malformed cloud slot stays
+      // blocked so a transient outage can never erase a player's progress.
       await Promise.all([
         limited(() => sdk.system.getLanguage(), 4000).then(tag => {
           this.english = !/^zh(-|$)/i.test(tag)
         }).catch(() => {}),
-        limited(() => sdk.game.loadData(), 12000).then(slot => {
-          if (valid(slot)) { data = slot; this.canSave = true }
-        }).catch(() => {})
+        limited(readCloud, 12000).then(slot => {
+          if (!valid(slot)) throw Error('invalid cloud save')
+          data = slot
+          this.canSave = true
+        }).catch(() => { this.canSave = false; publish('blocked') })
       ])
       await this.whenRunning()
     },
     async whenRunning() { while (this.paused) await running },
     frame(fn) {
-      // Use the display clock normally. Some embedded WebViews leave very long
-      // gaps between paint callbacks. Keep the simulation on a bounded step
-      // during play. Cancel the losing callback and honour SDK suspension.
       let fired = false, timer
       const tick = () => {
         if (fired) return
@@ -76,23 +86,52 @@ function createSkyHost(sdk, dismiss) {
       if (readySent) timer = setTimeout(tick, Math.max(6, 34 - (performance.now()-previous)))
     },
     readSave() { return data },
-    blockSave() { this.canSave = false; pending = null },
+    blockSave() {
+      this.canSave = false
+      pending = failed = null
+      clearRetry()
+      publish('blocked')
+    },
     writeSave(value, best = 0) {
       if (!this.canSave || !valid(value)) return false
-      if (value === data && result !== 'failed') { postBest(); return true }
+      if (value === data && !failed && !pending) { postBest(); return true }
       data = value
-      pending = {value, best}
-      result = null
+      failed = null
+      clearRetry()
+      retryCount = 0
+      pending = {value, best, sequence:++sequence}
+      flush()
+      return true
+    },
+    retrySave() {
+      if (!this.canSave || !failed) return false
+      clearRetry()
+      retryCount = 0
+      pending = failed
+      failed = null
+      publish('retrying')
       flush()
       return true
     },
     connectGame(callback) {
       signal = callback
       signal(this.paused ? 'pause' : 'sound')
+      if (this.saveState === 'blocked') signal('failed')
     },
     send(...args) { if (!this.paused && readySent) signal?.(...args) },
     update(view) { if (!this.paused) this.deck?.render(JSON.parse(view)) },
     ready() { readyRequested = true; announce() }
+  }
+  async function readCloud() {
+    for (let i=0; ; i++) {
+      await host.whenRunning()
+      try { return await sdk.game.loadData() }
+      catch (e) {
+        if (i >= AUTO_RETRIES || host.saveState === 'blocked') throw e
+        await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS[i]))
+        if (host.saveState === 'blocked') throw e
+      }
+    }
   }
   function limited(start, ms) {
     let timeout
@@ -106,14 +145,20 @@ function createSkyHost(sdk, dismiss) {
     dismiss()
     sdk.game.gameReady()
   }
-  function report() {
-    if (!host.paused && result && pending === null) {
-      signal?.(result)
-      if (result === 'saved') result = null
-    }
+  function scheduleRetry() {
+    if (retryTimer || retryCount >= AUTO_RETRIES || !failed || host.paused) return
+    const delay = RETRY_DELAYS[retryCount++]
+    retryTimer = setTimeout(() => {
+      retryTimer = 0
+      if (!failed || host.paused || saving || pending) return
+      pending = failed
+      failed = null
+      publish('retrying')
+      flush()
+    }, delay)
   }
-  // Only the highest kill count in ONE sortie, after that save was acknowledged.
-  // Never post a fabricated seed or a score from a failed write.
+  // Only acknowledged saves may produce a public score. The write sequence
+  // keeps a late response from announcing stale data as the latest cloud save.
   async function postBest() {
     if (host.paused || sending || confirmedBest <= sentBest || !sdk.engagement?.sendScore) return
     const value = confirmedBest
@@ -121,7 +166,7 @@ function createSkyHost(sdk, dismiss) {
     try {
       await sdk.engagement.sendScore({value})
       sentBest = value
-    } catch { /* retry on the next save or resume, never block progress */ }
+    } catch { /* retry after the next confirmed save or resume */ }
     finally {
       sending = false
       if (confirmedBest > value) postBest()
@@ -132,16 +177,22 @@ function createSkyHost(sdk, dismiss) {
     const snapshot = pending
     pending = null
     saving = true
+    publish('saving')
     try {
       await sdk.game.saveData(snapshot.value)
       if (Number.isSafeInteger(snapshot.best)) confirmedBest = Math.max(confirmedBest, snapshot.best)
       postBest()
-      result = 'saved'
-    } catch { result = 'failed' }
-    finally {
+      if (pending === null && failed === null && snapshot.sequence === sequence) publish('saved')
+    } catch {
+      // A newer request wins. Do not replace it with a failure from an older save.
+      if (pending === null && snapshot.sequence === sequence) {
+        failed = snapshot
+        publish('failed')
+        scheduleRetry()
+      }
+    } finally {
       saving = false
       if (pending !== null) flush()
-      else report()
     }
   }
   return host

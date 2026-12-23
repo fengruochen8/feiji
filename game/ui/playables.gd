@@ -76,7 +76,48 @@ func describe(g):
 	var back="Back" if en else "返回"
 	var hint=""
 	var menu=u.menu
-	if menu=="pilots":
+	if menu=="career":
+		var book=c.career
+		var logui=u.logbook
+		var p=c.pilots
+		var t=book.totals
+		var index=logui.page
+		title=logui.tabs(index,en)
+		sub=logui.sync_label(g)
+		keys=["close"]
+		labels=[back]
+		for i in 4:
+			keys.append("tab"+str(i))
+			labels.append(logui.tabs(i,en))
+		focus="tab"+str(index)
+		match index:
+			0:
+				hint=(("%d kills  ·  %d wins  ·  %s in flight" if en else "累计击落 %d 架   ·   胜利 %d 次   ·   飞行 %s")%[t.kills,t.wins,logui.elapsed(t.flight_ms)])
+				hint+="\n"+u.roster.callsign(u,p.active)+"    LV.%d    ·    %d SP"%[p.level(p.active),book.available(p)]
+			1:
+				sub=u.roster.callsign(u,p.active)+"   ·   %d SP"%book.available(p)
+				hint="Train a branch for the next sortie. Reset twice to refund all SP." if en else "点分支学习，下次出击生效。连续点两次重置返还该驾驶员的全部天赋点。"
+				for i in 3:
+					var key="train"+str(i)
+					keys.append(key)
+					labels.append(logui.track_name(i,en)+"  "+logui.train_label(g,i))
+					if not logui.can_train(g,i):disabled.append(key)
+				keys.append("respec")
+				labels.append(logui.reset_label(en))
+				if book.spent(p.active)==0:disabled.append("respec")
+			2:
+				hint=("Medals earned   %d / 8" if en else "已获得勋章   %d / 8")%book.medal_count()
+			3:
+				for i in 3:
+					if i>0:hint+="\n"
+					hint+=logui.task_name(book,i,en)+"    %d/%d    "%[book.daily[i],book.target(i)]
+					hint+=(("Claimed" if en else "已领取") if book.collected(i) else "+%d"%book.REWARDS[i])
+				sub=str(gear.points)+(" PTS" if en else " 改装点")
+				keys.append("claim")
+				labels.append(logui.claim_label(g))
+				if book.bounty()==0 or g.sync_status=="blocked":disabled.append("claim")
+				else:hot="claim"
+	elif menu=="pilots":
 		var pilot=c.pilots
 		var i=u.preview
 		title=u.roster.callsign(u,i)+"   LV.%d"%pilot.level(i)
@@ -142,6 +183,8 @@ func describe(g):
 		labels=[u.loc("战役出击" if c.completed==0 else ("继续战役" if c.completed<c.ENDLESS else "再战赤冕")),u.loc("自由飞行"),mode,u.loc("选关"),u.loc("改装")+" · "+str(gear.points),u.loc("机库"),u.loc("设置"),u.loc(u.SKY_NAMES[c.free_sky]),"中文" if en else "EN"]
 		keys.append("pilots")
 		labels.append(("Pilot   " if en else "驾驶员   ")+u.roster.callsign(u,c.pilots.active)+"   LV.%d"%c.pilots.level(c.pilots.active))
+		keys.append("career")
+		labels.append(("Career" if en else "飞行生涯")+(("  +%d"%c.career.bounty()) if c.career.bounty()>0 else (" · Daily" if en else " · 每日")))
 		hot="combat"
 	elif flying:
 		title=(("%d / %d"%[b.kills,b.total] if b.total else str(b.kills))+"  "+u.loc("击落")+"   ·   "+str(b.hull)+" HP") if g.combat else u.loc("自由飞行")
@@ -180,6 +223,8 @@ func describe(g):
 			if pilot.level(pilot.active)>pilot.before_level:hint+=("   LEVEL UP" if en else "   等级提升")
 			keys+=["workshop","next" if won else "difficulty"]
 			labels+=[u.loc("改装"),u.loc("下一关" if c.stage<c.ENDLESS-1 else "无尽空域") if won else mode]
+			keys.append("daily" if c.career.bounty()>0 else "career")
+			labels.append((("Daily +%d" if en else "每日奖励 +%d")%c.career.bounty()) if c.career.bounty()>0 else ("Career" if en else "飞行生涯"))
 		hot="next" if won else "restart"
 	if flying:
 		if not g.combat:hint=u.loc("左侧滑动控制方向与升降  ·  按住加力提速")
@@ -193,5 +238,8 @@ func describe(g):
 	elif menu=="difficulty":hint=u.loc(c.Difficulty.GUIDES[c.difficulty])
 	elif menu=="workshop":hint=u.loc(u.workshop.DETAILS[u.workshop.selected])
 	elif hint=="" and g.best_kills>0:hint=("Best kills in one sortie   " if en else "单局最高击落   ")+str(g.best_kills)
-	if not g.saved:sub=u.loc("本次进度未能保存")
+	if not g.saved or (g.hosted and g.sync_status in ["retrying","saving"] and not flying):sub=u.logbook.sync_label(g)
+	if g.sync_status=="failed" and not flying and (menu=="career" or menu==""):
+		keys.append("retry_save")
+		labels.append("Retry save" if en else "重试保存")
 	return {"title":title,"hint":hint,"sub":sub,"keysList":keys,"labels":labels,"focus":focus,"hot":hot,"disabled":disabled,"flying":flying,"tone":tone,"en":en,"heat":roundi(100*b.heat) if flying and g.combat else 0}

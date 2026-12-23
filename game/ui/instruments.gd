@@ -28,6 +28,7 @@ func feedback(t:String)->String:
 func language_rect():
 	return Rect2(pad+52,33,170,55)
 
+var logbook=preload("res://ui/logbook.gd").new()
 var roster=preload("res://ui/roster.gd").new()
 var workshop=preload("res://ui/workshop.gd").new()
 var font:Font=preload("res://ui/pilot.ttf")
@@ -106,6 +107,8 @@ func hit(p):
 	if menu!="":return menu_hit(p)
 	if game.state=="start":
 		if language_rect().has_point(p):return "lang_en" if p.x<language_rect().get_center().x else "lang_zh"
+		if logbook.home_rect(self).has_point(p):return "career"
+		if (game.hosted or not game.saved) and logbook.status_rect(self).has_point(p):return "retry_save"
 		if roster.home_rect(self).has_point(p):return "pilots"
 		if workshop.home_rect(self).has_point(p):return "workshop"
 		for i in 3:
@@ -132,6 +135,9 @@ func hit(p):
 			if pick!="":return pick
 		if p.x<column and p.y>H*.29 and not held("stick"):return "stick"
 	elif game.state in ["pause","crash","won","lost"]:
+		if game.combat and game.state!="pause" and logbook.reward_rect(self).has_point(p):
+			if p.x>column+60:return "retry_save" if game.sync_status=="failed" else "career"
+			return "daily" if p.x>=column-160 else "career"
 		if game.combat and game.state!="pause" and workshop.result_rect(self).has_point(p):return "workshop"
 		if Rect2(column+18,H*.5+126,266,67).has_point(p):return "resume" if game.state=="pause" else ("next" if game.state=="won" else "restart")
 		if Rect2(column-284,H*.5+126,270,67).has_point(p):return "restart" if game.state=="pause" else "home"
@@ -146,6 +152,9 @@ func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
 		if menu!="":
 			if e.keycode in [KEY_ESCAPE,KEY_P]:game.action("close")
+			elif menu=="career" and e.keycode in [KEY_LEFT,KEY_RIGHT]:game.action("tab"+str(posmod(logbook.page+(1 if e.keycode==KEY_RIGHT else -1),4)))
+			elif menu=="career" and logbook.page==1 and e.keycode in [KEY_UP,KEY_DOWN]:game.action("track"+str(posmod(logbook.track+(1 if e.keycode==KEY_DOWN else -1),3)))
+			elif menu=="career" and e.keycode==KEY_R:game.action("respec")
 			elif menu=="pilots" and e.keycode in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:game.action("pick1" if e.keycode in [KEY_RIGHT,KEY_D] else "pick0")
 			elif e.keycode==KEY_ENTER:game.action("confirm")
 			return
@@ -161,6 +170,7 @@ func _input(e):
 		elif e.keycode==KEY_TAB:game.action("target")
 		elif e.keycode==KEY_K:game.action("missile")
 		elif e.keycode==KEY_T:game.action("follow")
+		elif e.keycode==KEY_B:game.action("career")
 		elif e.keycode==KEY_I and game.state=="start":game.action("pilots")
 		elif e.keycode==KEY_F and game.state=="start":game.action("launch")
 		elif e.keycode==KEY_Q:game.action("roll")
@@ -288,6 +298,9 @@ func pixel_wing(p:Vector2,scale:float,c:Color):
 	px(Rect2(p+Vector2(-4,-4)*scale,Vector2(10,4)*scale),cream)
 func _draw():
 	if cinematic and game.state=="fly":return
+	if menu=="career":
+		logbook.draw(self)
+		return
 	if menu=="pilots":
 		roster.draw(self)
 		return
@@ -303,7 +316,7 @@ func _draw():
 			else:title()
 		"fly":dashboard()
 		"pause","crash","won","lost":pause_panel()
-	if not game.saved:label(loc("本次进度未能保存"),column,H-10,18,coral,true,3)
+	if not game.saved and game.state in ["fly","pause"]:label(logbook.sync_label(game),column,H-10,18,coral,true,3)
 func wordmark(x,y):
 	var title_text="SKY ASSAULT"
 	var palette=["ffffe8","fff4be","ffdf87","ffbd58","ff983a","ff7a37","ed4f36"]
@@ -346,10 +359,7 @@ func title():
 	label("中文",lang.position.x+126,lang.position.y+35,20,gold if not game.english else cream,true)
 	px(Rect2(x,H-72,350,3),orange)
 	px(Rect2(x+362,H-72,28,3),cream)
-	if game.hosted and game.best_kills>0:
-		var score=Rect2(lang.position.x,lang.end.y+16,218,48)
-		outline_plate(score,Color(ink,.78),gold)
-		label(("BEST KILLS  " if game.english else "最高击落   ")+str(game.best_kills),score.get_center().x,score.get_center().y+8,21,gold,true)
+	logbook.shortcut(self)
 	var c=game.campaign
 	label(loc("战役通关   ·   收集星级  %d / 18")%c.total_stars() if c.completed==c.ENDLESS else loc("第 %d-%d 关   /   ")%[c.chapter_index(c.stage)+1,c.stage%c.CHAPTER_SIZE+1]+loc(c.TITLES[c.stage]),x,H-43,20,cream)
 	roster.entry(self)
@@ -718,6 +728,7 @@ func debrief(cy):
 	button(Rect2(column-284,cy+126,270,67),loc("返回首页"),false)
 	button(Rect2(column+18,cy+126,266,67),(loc("下一关") if b.stage<c.ENDLESS-1 else loc("无尽空域")) if win else loc("再次出击"),true)
 	workshop.debrief(self)
+	logbook.reward_line(self)
 	if win:label(loc("‹  重飞本关  ›"),column,cy+242,19,lavender,true)
 	else:label(loc("‹  切换难度并重试  ›"),column,cy+242,18 if game.english else 20,gold,true)
 
@@ -843,6 +854,7 @@ func close_rect():
 func menu_hit(p):
 	var c=game.campaign
 	if close_rect().grow(10).has_point(p):return "close"
+	if menu=="career":return logbook.hit(self,p)
 	if menu=="pilots":return roster.hit(self,p)
 	if menu=="workshop":return workshop.hit(self,p)
 	if menu=="hangar" and workshop.hangar_rect(self).has_point(p):return "workshop"
@@ -856,6 +868,16 @@ func menu_hit(p):
 	return ""
 func menu_action(k):
 	var c=game.campaign
+	if menu=="career":
+		logbook.handle(self,k)
+		queue_redraw()
+		return true
+	if k in ["career","daily","talents","retry_save"]:
+		if menu=="" and game.state in ["start","won","lost","crash"]:
+			if k=="retry_save":game.retry_profile()
+			else:logbook.open(self,{"career":0,"daily":3,"talents":1}[k])
+			queue_redraw()
+		return true
 	if menu=="pilots":
 		roster.handle(self,k)
 		queue_redraw()
