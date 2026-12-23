@@ -118,6 +118,13 @@ var records:Array:
 	set(new_records):times_by_mode[difficulty]=new_records
 var paint=0
 var personal=0
+# Keep the legacy all-mode best without guessing which difficulty it came from.
+var survival_by_mode=[0,0,0,0]
+
+func record_survival(kills:int):
+	personal=maxi(personal,kills)
+	survival_by_mode[difficulty]=maxi(survival_by_mode[difficulty],kills)
+
 var stage=0
 var stars=0
 var new_best=false
@@ -158,6 +165,9 @@ func read_progress(cfg:ConfigFile):
 			times_by_mode[mode][i]=maxf(0.,float(cfg.get_value("chapters",key,prior)))
 	update_completed()
 	personal=maxi(0,int(cfg.get_value("campaign","survival",0)))
+	for i in survival_by_mode.size():
+		survival_by_mode[i]=maxi(0,int(cfg.get_value("campaign","survival_%d"%i,0)))
+		personal=maxi(personal,survival_by_mode[i])
 	paint=clampi(int(cfg.get_value("pilot","skin",0)),0,3)
 	if not paint_available(paint):paint=0
 	free_sky=clampi(int(cfg.get_value("pilot","sky",0)),0,2)
@@ -177,21 +187,22 @@ func store_progress(cfg:ConfigFile):
 		for mode in times_by_mode.size():
 			cfg.set_value("chapters","mode%d_time%d"%[mode,i],times_by_mode[mode][i])
 	cfg.set_value("campaign","survival",personal)
+	for i in survival_by_mode.size():cfg.set_value("campaign","survival_%d"%i,survival_by_mode[i])
 	cfg.set_value("pilot","difficulty",difficulty)
 	cfg.set_value("pilot","skin",paint)
 	cfg.set_value("pilot","sky",free_sky)
 	cfg.set_value("pilot","music",music)
 	cfg.set_value("pilot","gain",sensitivity)
 
-func grade(b):
+func grade(b,force_win=false):
 	freshly_unlocked=""
 	new_best=false
 	stars=0
 	if stage==ENDLESS:
 		new_best=b.kills>personal
-		personal=maxi(personal,b.kills)
+		record_survival(b.kills)
 		return
-	if b.ended!="won":
+	if b.ended!="won" and not force_win:
 		gear.award(b.kills,0,difficulty,false,false)
 		return
 	stars=1+int(b.hull>=60)+int(b.elapsed<=PAR[stage])

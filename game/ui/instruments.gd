@@ -107,7 +107,10 @@ func hit(p):
 	if menu!="":return menu_hit(p)
 	if game.state=="start":
 		if language_rect().has_point(p):return "lang_en" if p.x<language_rect().get_center().x else "lang_zh"
-		if logbook.home_rect(self).has_point(p):return "career"
+		if logbook.home_rect(self).has_point(p):
+			if p.x>=logbook.home_rect(self).position.x+166:
+				return "talents" if game.campaign.career.bounty()==0 and game.campaign.career.available(game.campaign.pilots)>0 else "daily"
+			return "career"
 		if (game.hosted or not game.saved) and logbook.status_rect(self).has_point(p):return "retry_save"
 		if roster.home_rect(self).has_point(p):return "pilots"
 		if workshop.home_rect(self).has_point(p):return "workshop"
@@ -458,6 +461,9 @@ func dashboard():
 					ring(offset,12,cream,2.)
 					pixel_diamond(offset+Vector2(-14,-4),5,cream)
 					label(loc("翻滚"),pos2.x,pos2.y+25,19,cream,true,0)
+					if game.combat and game.stunt>0.:
+						px(Rect2(pos2.x-33,pos2.y+32,66,5),ink)
+						px(Rect2(pos2.x-33,pos2.y+32,66*(1.-game.stunt/game.battle.ROLL_LENGTH),5),mint if game.battle.roll_guard() else gold)
 		if game.flight_time<5.2 and not game.combat:
 			outline_plate(Rect2(column-238,H-67,476,36),Color(ink,.68),blue)
 			label(loc("左侧滑动控制方向与升降  ·  按住加力提速"),column,H-43,18,cream,true,0)
@@ -665,10 +671,16 @@ func combat_display():
 		var msg=loc("敌机开火  ·  翻滚规避") if alert else feedback(b.feedback)
 		plate(Rect2(column-139,H-151,278,40),Color(ink,.77))
 		label(msg,column,H-123,20 if game.english else 22,coral if alert else gold,true)
-	if b.stage==0 and b.wave==1 and not b.foes.is_empty() and b.notice<=0. and b.incoming<=0. and b.hurt<=0.:
+	var tip=b.chase_tip()
+	if tip!="" and not b.danger() and not game.portable.active:
+		if b.waiting<=0. and (b.stage==0 or b.time>=5.):
+			plate(Rect2(column-188,H-65,376,36),Color(ink,.9))
+			label(loc(tip),column,H-40,19,mint,true)
+	elif b.stage==0 and b.wave==1 and not b.foes.is_empty() and b.notice<=0. and b.incoming<=0. and b.hurt<=0.:
 		var txt=""
 		if b.rules.assisted:
-			if not b.tracking and not b.can_hit:txt=loc("点追击或直接点敌机，重新跟随")
+			if b.resume_chase:txt=loc("松开摇杆后恢复追击")
+			elif not b.tracking and not b.can_hit:txt=loc("点追击或直接点敌机，重新跟随")
 			elif b.can_hit and b.gun_rounds==0 and not b.jam:
 				txt=loc("已对准目标，按住右下角机炮") if b.time<4. or b.time>8. else loc("点红框内的敌机可切换追击目标")
 			elif ready and (b.jam or not b.can_hit or b.kills>0):txt=loc("已锁定，点导弹发射")
@@ -722,7 +734,7 @@ func debrief(cy):
 		if loc(c.freshly_unlocked)!="":note=loc("解锁涂装  ")+loc(c.freshly_unlocked)
 		if b.stage==c.ENDLESS-1:note=(loc("黑金涂装  /  无尽空域已解锁") if loc(c.freshly_unlocked)!="" else loc("无尽空域已开放"))
 		label(note,column,cy-12,20,accent,true)
-	elif survival:label(loc("坚持到第%d波    ·    最高击落 %d 架")%[b.wave,c.personal],column,cy-26,22,gold,true)
+	elif survival:label(("Wave %d    /    Mode best %d    /    Overall %d" if game.english else "第 %d 波    /    本档最高 %d 架    /    总纪录 %d 架")%[b.wave,c.survival_by_mode[c.difficulty],c.personal],column,cy-26,21,gold,true)
 	else:label(loc("优先击落橙色袭击机，保护白鹭号") if not b.escort.is_empty() else (loc("手动驾驶，瞄准机炮提前量菱形") if b.rules.manual else loc("用追击辅助转向，敌机开火时翻滚规避")),column,cy-26,19,cream,true)
 	roster.result(self,cy)
 	button(Rect2(column-284,cy+126,270,67),loc("返回首页"),false)
@@ -824,7 +836,9 @@ func draw_difficulty():
 			var h=10+7*j
 			px(Rect2(r.position.x+25+11*j,p.y+15-h,7,h),accent if i>=j else blue)
 		label(loc(Difficulty.NAMES[i]),r.position.x+89,p.y+9,22 if game.english else 27,accent)
-		label(Difficulty.GUIDES[i],r.position.x+(211 if game.english else 178),p.y+8,17 if game.english else 21,cream)
+		var left=r.position.x+(211 if game.english else 178)
+		label(Difficulty.GUIDES[i],left,p.y-4,17 if game.english else 20,cream)
+		label(("Victory  +%d XP" if game.english else "通关  +%d 经验")%roster.victory_xp(game.campaign.pilots,i),left,p.y+22,16,accent)
 		label(loc("锁定 %.1f秒")%Difficulty.LOCK_TIMES[i],r.end.x-81,p.y+8,19,accent,true)
 		if active:
 			plate(Rect2(r.end.x-236,p.y-17,76,34),accent,5.)
@@ -1007,7 +1021,7 @@ func draw_menu():
 				if selected:plate(Rect2(stars_at-Vector2(48,15),Vector2(96,30)),deep,6.)
 				stars(stars_at,28,11,c.medals[i])
 				if boss:letters("BOSS",middle.x+153,middle.y+8,2,ink if selected else gold,true)
-			else:letters("TOP %d"%c.personal,middle.x+126,middle.y+7,2,text,true)
+			else:letters("TOP %d"%c.survival_by_mode[c.difficulty],middle.x+126,middle.y+7,2,text,true)
 		var id=preview
 		var available=c.available(id)
 		var palette=[orange,mint,Color("9daaff")][c.ATMOS[id]]
@@ -1030,7 +1044,7 @@ func draw_menu():
 				plate(Rect2(column+151,y-116,140,34),boss_color,6.)
 				label("BOSS  "+loc(c.boss_name(id)),column+221,y-92,15 if game.english else 19,ink,true)
 			if c.legacy_times[id]>0.:label(loc("旧版 %.1f 秒")%c.legacy_times[id],column+383,y+98,17,lavender,true)
-		else:label(loc("最高纪录    击落 %d 架")%c.personal,left,y+73,21,gold)
+		else:label(("Mode best  %d     /     Overall  %d" if game.english else "本档最高  %d 架     /     总纪录  %d 架")%[c.survival_by_mode[c.difficulty],c.personal],left,y+73,21,gold)
 		button(confirm_rect(),loc("开始出击") if available else loc("请先通过上一关"),available)
 	elif menu=="hangar":
 		label(loc("机库涂装"),column-220,y-225,29,cream,true)
@@ -1059,8 +1073,8 @@ func draw_menu():
 			plate(rect,deep)
 			label(k,rect.position.x+20,cy+8,21,cream)
 			label(v+"  >",rect.end.x-97,cy+8,18 if game.english else 20,gold,true)
-		var tips=[[loc("追击"),loc("自动跟随，推摇杆接管") if c.difficulty!=3 else loc("现实模式需手动驾驶")],[loc("换目标"),loc("点敌机或左上雷达") if c.difficulty<2 else loc("点击左上角的圆形雷达")],[loc("机炮"),loc("准星变绿，按住连射") if c.difficulty!=3 else loc("瞄准前方的菱形提示")],[loc("导弹"),loc("保持对准%.1f秒后发射")%Difficulty.LOCK_TIMES[c.difficulty]],[loc("翻滚"),loc("规避机炮和来袭导弹")]]
+		var tips=[[loc("追击"),loc(["松开摇杆后恢复追击","自动跟随，推摇杆接管","点击追击跟随目标  ·  推杆接管","现实模式需手动驾驶"][c.difficulty])],[loc("换目标"),loc("点敌机或左上雷达") if c.difficulty<2 else loc("点击左上角的圆形雷达")],[loc("机炮"),loc("准星变绿，按住连射") if c.difficulty!=3 else loc("瞄准前方的菱形提示")],[loc("导弹"),loc("保持对准%.1f秒后发射")%Difficulty.LOCK_TIMES[c.difficulty]],[loc("翻滚"),loc("规避机炮和来袭导弹")]]
 		for j in 5:
 			label(tips[j][0],column+22,y-119+65*j,21,mint)
 			label(tips[j][1],column+120,y-119+65*j,18 if game.english else 20,paper)
-		label(loc("静音会同时关闭音乐和音效   ·   本机自动保存"),column,y+221,19,lavender,true)
+		label(loc("音乐与音效可单独关闭   ·   进度由 YouTube 保存" if game.hosted else "静音会同时关闭音乐和音效   ·   本机自动保存"),column,y+221,19,lavender,true)

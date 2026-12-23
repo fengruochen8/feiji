@@ -2,7 +2,7 @@ extends "playables_test.gd"
 ## Portrait V1.8 career contract. This uses the same memory-only Playables
 ## bridge as the base suite and a separate ConfigFile for reload assertions.
 
-const CAREER_PROFILE="res://../artifacts/v180/career-deck-test.cfg"
+const CAREER_PROFILE="res://../artifacts/v181/career-deck-test.cfg"
 
 class CanRejectHost extends FakeHost:
 	var reject_write=false
@@ -30,6 +30,16 @@ func run() -> void:
 
 	var view=tick()
 	check(portable.active and "career" in view.get("keysList",[]),"portrait home publishes the career entry")
+	check("talents" in view.keysList and view.keysList.size()==12,"portrait skill shortcut uses the last slot")
+	tap("talents")
+	check(app.panel.menu=="career" and app.panel.logbook.page==1,"portrait skill shortcut opens talents")
+	tap("close")
+	book.daily[0]=book.target(0)
+	view=tick()
+	check("daily" in view.keysList and not "talents" in view.keysList,"portrait available credits take priority")
+	tap("daily")
+	check(app.panel.menu=="career" and app.panel.logbook.page==3,"portrait daily shortcut opens claim page")
+	tap("close")
 	tap("career")
 	view=tick()
 	check(app.panel.menu=="career" and "tab0" in view.get("keysList",[]) and "tab3" in view.get("keysList",[]),"career dashboard publishes profile and four tab controls")
@@ -71,6 +81,10 @@ func run() -> void:
 	view=tick()
 	check(book.ranks[0]==before_rank and not app.saved,"rejected talent save rolls back the rank and flags unsaved progress")
 	check("retry_save" in view.get("keysList",[]),"failed career save publishes the manual retry entry")
+	tap("close")
+	view=tick()
+	check(view.keysList.size()==12 and "retry_save" in view.keysList and "career" in view.keysList,"portrait home keeps retry and profile within four rows")
+	tap("career")
 	host.reject_write=false
 	var retries=bridge.saves.size()
 	tap("retry_save")

@@ -21,7 +21,7 @@ var app
 var bridge := FakeHost.new()
 var portable
 var issues: Array[String] = []
-const PROFILE = "res://../artifacts/v180/playables-test.cfg"
+const PROFILE = "res://../artifacts/v181/playables-test.cfg"
 
 func _initialize() -> void:
 	call_deferred("run")

@@ -3,7 +3,7 @@ extends "difficulty_route.gd"
 # Drive the same controls as difficulty_route, but start with all parts maxed.
 func test():
 	for mode in 4:
-		path=ProjectSettings.globalize_path("res://../artifacts/v180/max%d.cfg"%mode)
+		path=ProjectSettings.globalize_path("res://../artifacts/v181/max%d.cfg"%mode)
 		var cfg=ConfigFile.new()
 		cfg.set_value("pilot","difficulty",mode)
 		cfg.set_value("pilot","muted",true)

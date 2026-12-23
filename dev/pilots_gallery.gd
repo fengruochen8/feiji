@@ -1,6 +1,6 @@
 extends "campaign_test.gd"
 # Generate real menu and post-flight views from an isolated pilot profile.
-const OUT="res://../artifacts/v180/"
+const OUT="res://../artifacts/v181/"
 var canvas=SubViewport.new()
 
 func snap(label):
@@ -37,6 +37,12 @@ func test():
 	g._on_host_event(["framing",1.0])
 	for n in 30:step()
 	await snap("home")
+	g.action("difficulty")
+	await snap("difficulty")
+	g.english=true
+	await snap("difficulty-en")
+	g.english=false
+	g.action("close")
 	tap(ui.roster.home_rect(ui).get_center())
 	check(ui.menu=="pilots" and ui.preview==0,"open from the portrait chip")
 	tap(ui.roster.card(ui,1).get_center())

@@ -80,6 +80,26 @@ var personal_best=0.
 var boost=false
 var braking=false
 
+# The independent browser export flushes user:// to IndexedDB asynchronously.
+# Prefer a newer completed local snapshot if the tab was reloaded during that gap.
+func load_local_profile():
+	settings.load(profile_path)
+	if not OS.has_feature("web") or host==null:return
+	var cached=host.readLocal()
+	if typeof(cached)!=TYPE_STRING or cached.is_empty():return
+	var recent=ConfigFile.new()
+	if recent.parse(cached)!=OK or not recent.has_section("pilot"):return
+	var revision=recent.get_value("pilot","local_revision",0)
+	if typeof(revision)==TYPE_INT and revision>int(settings.get_value("pilot","local_revision",0)):
+		settings=recent
+		settings.save(profile_path)
+
+func save_local_profile()->bool:
+	if not OS.has_feature("web") or host==null:return settings.save(profile_path)==OK
+	settings.set_value("pilot","local_revision",int(settings.get_value("pilot","local_revision",0))+1)
+	var mirrored=host.writeLocal(settings.encode_to_text())
+	return settings.save(profile_path)==OK or mirrored
+
 func _ready():
 	get_tree().auto_accept_quit=false
 	get_tree().quit_on_go_back=false
@@ -100,10 +120,16 @@ func _ready():
 	elif OS.has_feature("playables"):
 		push_error("Missing Playables bridge")
 		return
-	else:settings.load(profile_path)
+	else:load_local_profile()
 	# Pre-1.6 profiles were Chinese. Keep them in Chinese until the pilot switches.
+	var new_pilot=not settings.has_section("pilot")
 	var default_lang="zh" if settings.has_section("pilot") or (not OS.has_feature("web") and OS.get_locale_language()=="zh") else "en"
-	english=host.english if hosted else settings.get_value("pilot","language",default_lang)=="en"
+	if hosted:
+		english=host.english
+	elif OS.has_feature("web") and host!=null and new_pilot:
+		english=host.english
+	else:
+		english=settings.get_value("pilot","language",default_lang)=="en"
 	campaign.read_progress(settings)
 	if hosted:
 		best_kills=maxi(campaign.personal,clampi(int(settings.get_value("pilot","best_kills",0)),0,2147483647))
@@ -225,7 +251,7 @@ func save_choices():
 		if OS.has_feature("web"):sync_status=str(host.saveState)
 		if not saved and sync_status!="blocked":sync_status="failed"
 	else:
-		saved=settings.save(profile_path)==OK
+		saved=save_local_profile()
 		sync_status="local" if saved else "failed"
 	if not saved:push_warning("Unable to save pilot profile")
 
@@ -314,23 +340,48 @@ func reset_run():
 		if combat:campaign.pilots.begin_sortie()
 	if combat:effects.sync(battle,cam)
 
+# Commit the reward as soon as the final target is destroyed. The short
+# explosion sequence remains cosmetic, so pausing or leaving it cannot erase a win.
+func confirm_victory():
+	if not combat or campaign.stage==campaign.ENDLESS or battle.committed:return
+	battle.committed=true
+	campaign.pilots.settle(battle.kills,true,campaign.is_boss_stage(campaign.stage),battle.rules.level)
+	campaign.grade(battle,true)
+	campaign.career.finish(campaign,battle,battle.elapsed,true,true)
+	save_choices()
+
+# Every Endless wave is a save point. Its incremental reward survives an app
+# close, while the eventual sortie close only pays the unrecorded remainder.
+func checkpoint_survival():
+	if not combat or campaign.stage!=campaign.ENDLESS:return
+	campaign.pilots.checkpoint(battle.kills)
+	campaign.record_survival(battle.kills)
+	campaign.career.checkpoint(campaign,battle,flight_time)
+	save_choices()
+
 func set_look(sky:int,paint:int):
 	world.set_theme_id(sky)
 	jet.set_livery(paint)
 
 func change_mode(next:String):
+	# The kill has already been credited. Keep the outcome visible if a ground
+	# contact happens while the short victory explosion is still playing.
+	if combat and battle.committed and next in ["lost","crash"]:next="won"
 	var leaving=state in ["fly","pause"] and next not in ["fly","pause"]
 	if state=="fly":frames=0
-	if leaving:
+	if leaving and not battle.committed:
+		var won=next=="won" and combat
 		if combat:
-			campaign.pilots.settle(battle.kills,next=="won",next=="won" and campaign.is_boss_stage(campaign.stage))
-			if next in ["won","lost","crash"]:campaign.grade(battle)
-			elif campaign.stage==campaign.ENDLESS:campaign.personal=maxi(campaign.personal,battle.kills)
-		campaign.career.finish(campaign,battle,battle.elapsed if combat and next=="won" else flight_time,combat,next=="won")
-	elif state=="fly":
-		campaign.career.clock_flight(flight_time)
-		if combat and campaign.stage==campaign.ENDLESS:campaign.personal=maxi(campaign.personal,battle.kills)
-	if state=="fly" or leaving:save_choices()
+			campaign.pilots.settle(battle.kills,won,won and campaign.is_boss_stage(campaign.stage),battle.rules.level)
+			if battle.survival:campaign.record_survival(battle.kills)
+			elif next in ["won","lost","crash"]:campaign.grade(battle)
+		campaign.career.finish(campaign,battle,battle.elapsed if won else flight_time,combat,won)
+		save_choices()
+	elif state=="fly" and not battle.committed:
+		if combat and battle.survival:checkpoint_survival()
+		else:
+			campaign.career.clock_flight(flight_time)
+			save_choices()
 	panel.reset_inputs()
 	if next=="restart":
 		state="fly"
@@ -401,7 +452,7 @@ func action(key:String):
 		"roll":
 			if state=="fly" and stunt<=0.:
 				roll_dir=-1. if (panel.stick.x<-.12 or bank<-.15 and panel.stick.x<.12) else 1.
-				stunt=.9
+				stunt=battle.ROLL_LENGTH
 				if combat:battle.evade()
 		"lang_en","lang_zh":
 			if state=="start" and panel.menu=="":
@@ -465,7 +516,7 @@ func _physics_process(dt):
 	var stick=panel.axes()*[.74,1.,1.24][campaign.sensitivity]
 	stick.x=clampf(stick.x,-1.,1.)
 	stick.y=clampf(stick.y,-1.,1.)
-	if combat:stick=battle.pilot_axes(stick)
+	if combat:stick=battle.pilot_axes(stick,dt)
 	boost=panel.held("boost") or Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_UP)
 	braking=panel.held("brake") or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_DOWN)
 	var x=stick.x

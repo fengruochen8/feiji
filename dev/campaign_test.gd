@@ -4,7 +4,7 @@ var ui
 var c
 var b
 var issues=[]
-var path=ProjectSettings.globalize_path("res://../artifacts/v180/test-campaign.cfg")
+var path=ProjectSettings.globalize_path("res://../artifacts/v181/test-campaign.cfg")
 func _initialize():call_deferred("test")
 func check(ok,desc):
 	if ok:print("PASS ",desc)

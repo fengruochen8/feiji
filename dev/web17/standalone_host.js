@@ -1,5 +1,6 @@
 // Browser-only host: lifecycle-safe, but deliberately not a Playables host.
-// The game therefore keeps its ordinary user://pilot.cfg save slot.
+// A synchronous copy covers the browser's deferred user:// IndexedDB flush.
+const localSlot = 'SkyAssault:local:pilot'
 function createSkyHost(dismiss) {
   let signal
   let waiting = null
@@ -7,7 +8,12 @@ function createSkyHost(dismiss) {
   let previous = 0
   const host = {
     playable:false,
-    // UI feature gates use this capability even though saves use user:// here.
+    readLocal() {
+      try { return localStorage.getItem(localSlot) || '' } catch { return '' }
+    },
+    writeLocal(snapshot) {
+      try { localStorage.setItem(localSlot,snapshot); return true } catch { return false }
+    },
     canSave:true,
     english:!/^zh(-|$)/i.test(navigator.language || 'en'),
     sound:true,

@@ -8,11 +8,11 @@ import build
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-version = '1.8.0'
-reports = root/'artifacts'/'v180'
+version = '1.8.1'
+reports = root/'artifacts'/'v181'
 qa = reports/'qa'/'standalone'
 stage = qa/'web'
-release = root/'release'/'Web-v1.8.0'
+release = root/'release'/'Web-v1.8.1'
 web = release/'web'
 target = release/f'SkyAssault-v{version}-Web.zip'
 engine = root/'tools/godot/Godot_v4.5.1-stable_win64_console.exe'
@@ -48,7 +48,14 @@ const root=process.argv[2], stage=process.argv[3], files=fs.readdirSync(root)
 for(const name of ['host.js','assets.js','index.js']) new vm.Script(fs.readFileSync(root+'/'+name,'utf8'),{filename:name})
 const hostContext={navigator:{language:'en-US'},setTimeout,clearTimeout,performance:{now:()=>0},requestAnimationFrame:()=>1,cancelAnimationFrame:()=>{},document:{},window:{}}
 vm.createContext(hostContext);vm.runInContext(fs.readFileSync(root+'/host.js','utf8'),hostContext)
-assert.strictEqual(hostContext.createSkyHost(()=>{}).playable,false)
+const host=hostContext.createSkyHost(()=>{})
+assert.strictEqual(host.playable,false)
+assert.strictEqual(host.readLocal(),'')
+assert.strictEqual(host.writeLocal('unavailable'),false)
+const storage=new Map()
+hostContext.localStorage={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}
+assert(host.writeLocal('pilotA') && host.writeLocal('pilotB'))
+assert.strictEqual(hostContext.createSkyHost(()=>{}).readLocal(),'pilotB')
 const html=fs.readFileSync(root+'/index.html','utf8')
 assert(!html.includes('youtube.com/game_api')&&!html.includes('ytgame'))
 const config=JSON.parse(html.match(/const config = (\{.*?\})\n/)[1])
@@ -87,14 +94,14 @@ def build_web(reuse=False):
     for name,data in bundle.items(): (web/name).write_bytes(data)
     shutil.copy2(root/'release'/'launch_web.py',release/'launch_web.py')
     shutil.copy2(root/'release'/'启动网页版-v1.6.0.cmd',release/'启动网页版.cmd')
-    readme = '# Sky Assault Web v1.8.0\n\nDouble-click `启动网页版.cmd`, then open the local address shown in the window. Keep the `web` folder beside the launcher.\n'
+    readme = '# Sky Assault Web v1.8.1\n\nDouble-click `启动网页版.cmd`, then open the local address shown in the window. Keep the `web` folder beside the launcher.\n'
     (release/'README.md').write_text(readme,encoding='utf8')
     with ZipFile(target,'w',ZIP_DEFLATED) as archive:
         for name in sorted(bundle): archive.writestr('web/'+name,bundle[name])
         for name in ['launch_web.py','启动网页版.cmd','README.md']:
             archive.write(release/name,name)
     verify(bundle)
-    report = dict(version=version,mode='standalone web',storage='Godot user:// via /userfs',
+    report = dict(version=version,mode='standalone web',storage='Godot user:// via /userfs + standalone local snapshot',
         sdk=False,zipBytes=target.stat().st_size,sha256=digest(target.read_bytes()),
         files={name:len(data) for name,data in sorted(bundle.items())})
     (reports/'standalone-web.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')

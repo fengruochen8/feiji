@@ -1,6 +1,11 @@
 extends RefCounted
 
 const TEXT={
+	"松杆后自动追击": "Auto chase resuming",
+	"点追击或按 T 重新跟随": "Tap Chase or press T to follow",
+	"松开摇杆后恢复追击": "Release stick to resume chase",
+	"音乐与音效可单独关闭   ·   进度由 YouTube 保存": "Music and SFX are separate   /   YouTube saves your progress",
+	"自动追击，松杆后恢复，机炮辅助范围大": "Auto chase resumes after steering. Wide aim assist",
 	"群岛防线": "Island Guard",
 	"极夜攻势": "Polar Strike",
 	"落霞初阵": "First Light",

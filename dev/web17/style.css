@@ -53,6 +53,6 @@ button[data-action=roll]{grid-area:3/3/4/4}
 }
 /* Four rows must fit even on a short portrait viewport. */
 .narrow #frame:has(.menu button:nth-child(10)){width:min(100cqw,74cqh)}
-.menu button[data-action=career],.menu button[data-action=daily],.menu button[data-action=retry_save]{color:#ffca78;border-color:#a47349}
+.menu button[data-action=talents],.menu button[data-action=career],.menu button[data-action=daily],.menu button[data-action=retry_save]{color:#ffca78;border-color:#a47349}
 .menu button[data-action=pilots]{color:#9cf2e6;border-color:#509aab}
 @media(max-aspect-ratio:2/3){.narrow #frame:has(.menu button:nth-child(10)){width:min(100cqw,60cqh)}}

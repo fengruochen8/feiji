@@ -8,6 +8,7 @@ const MAX_LEVEL=20
 const KILL_XP=10
 const VICTORY_XP=50
 const BOSS_VICTORY_XP=50
+const DIFFICULTY_XP=[0,10,40,70]
 const FIRST_LEVEL_XP=120
 const LEVEL_STEP_XP=40
 const MAX_XP:int=FIRST_LEVEL_XP*(MAX_LEVEL-1)+LEVEL_STEP_XP*(MAX_LEVEL-1)*(MAX_LEVEL-2)/2
@@ -18,6 +19,7 @@ var earned=0
 var before_level=1
 var sortie_active=false
 var sortie_settled=false
+var checkpoint_kills=0
 
 func _init():
 	xp.resize(COUNT)
@@ -63,6 +65,7 @@ func read_progress(cfg:ConfigFile):
 	before_level=level(active)
 	sortie_active=false
 	sortie_settled=false
+	checkpoint_kills=0
 
 func store_progress(cfg:ConfigFile):
 	cfg.set_value("pilot","active_pilot",active)
@@ -74,15 +77,28 @@ func begin_sortie():
 	before_level=level(active)
 	sortie_active=true
 	sortie_settled=false
+	checkpoint_kills=0
 
-func settle(kills:int,won:bool,boss_victory:bool)->int:
+func award(amount:int)->int:
+	var before=xp[active]
+	xp[active]=clampi(before+maxi(0,amount),0,MAX_XP)
+	var gained=xp[active]-before
+	earned+=gained
+	return gained
+
+# Endless waves are durable checkpoints. The final settlement pays only kills
+# that happened after the last checkpoint, so quitting cannot duplicate XP.
+func checkpoint(kills:int)->int:
+	if not sortie_active or sortie_settled:return 0
+	var fresh=maxi(0,kills-checkpoint_kills)
+	checkpoint_kills=maxi(checkpoint_kills,kills)
+	return award(fresh*KILL_XP)
+
+func settle(kills:int,won:bool,boss_victory:bool,difficulty=0)->int:
 	if not sortie_active or sortie_settled:return 0
 	sortie_settled=true
-	var reward=maxi(0,kills)*KILL_XP
+	var reward=maxi(0,kills-checkpoint_kills)*KILL_XP
 	if won:
-		reward+=VICTORY_XP
+		reward+=VICTORY_XP+DIFFICULTY_XP[clampi(int(difficulty),0,DIFFICULTY_XP.size()-1)]
 		if boss_victory:reward+=BOSS_VICTORY_XP
-	var before=xp[active]
-	xp[active]=clampi(before+reward,0,MAX_XP)
-	earned=xp[active]-before
-	return earned
+	return award(reward)

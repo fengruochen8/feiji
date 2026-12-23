@@ -2,7 +2,7 @@ extends SceneTree
 
 # A repeatable timing probe for the two assisted tiers.  It supplies normal
 # touch input only.  It neither changes enemy state nor forces a result.
-const PROFILE_PREFIX="res://../artifacts/v180/pace_smoke"
+const PROFILE_PREFIX="res://../artifacts/v181/pace_smoke"
 const NAMES=["轻松","简单"]
 var app
 var ui

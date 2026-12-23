@@ -7,7 +7,7 @@ class FailingHost:
 		return false
 
 var failures=[]
-var path=ProjectSettings.globalize_path("res://../artifacts/v180/pilots.cfg")
+var path=ProjectSettings.globalize_path("res://../artifacts/v181/pilots.cfg")
 
 func check(ok:bool,label:String):
 	if ok:print("PASS ",label)
@@ -60,7 +60,7 @@ func run():
 	legacy.settle(8,true,true)
 	check(legacy.xp[0]==Pilots.MAX_XP and legacy.level(0)==Pilots.MAX_LEVEL and legacy.required(0)==0 and legacy.progress(0)==0,"level twenty cap is stable")
 	check(not legacy.select_pilot(-1) and not legacy.select_pilot(2),"invalid selection is rejected")
-	var flight_path=ProjectSettings.globalize_path("res://../artifacts/v180/flight-pilots.cfg")
+	var flight_path=ProjectSettings.globalize_path("res://../artifacts/v181/flight-pilots.cfg")
 	var flight_cfg=ConfigFile.new()
 	flight_cfg.set_value("pilot","muted",true)
 	flight_cfg.save(flight_path)

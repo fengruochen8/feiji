@@ -45,10 +45,17 @@ var hits=0
 var incoming=0.
 var hurt=0.
 var tracking=false
+# A steering correction temporarily suspends pursuit. The follow switch is explicit.
+const RETURN_DELAY=.8
+const ROLL_LENGTH=.9
+var resume_chase=false
+var stick_idle=0.
+var off_aim=0.
 var hit_mark=0.
 var feedback=""
 var notice=0.
 var finish_delay=0.
+var committed=false
 var serial=0
 var muzzle_side=1.
 var ended=""
@@ -83,10 +90,14 @@ func reset(owner,active:bool):
 	incoming=0.
 	hurt=0.
 	tracking=false
+	resume_chase=false
+	stick_idle=0.
+	off_aim=0.
 	hit_mark=0.
 	feedback=""
 	notice=0.
 	finish_delay=0.
+	committed=false
 	serial=0
 	muzzle_side=1.
 	turn_sign=1.
@@ -196,6 +207,7 @@ func focus_contact(contact):
 	focus_id=selected.id
 	focus_time=6.
 	if rules.assisted:
+		resume_chase=false
 		tracking=true
 		turn_sign=-1. if game.jet.basis.x.dot(selected.pos-game.jet.position)<0. else 1.
 	choose(0.)
@@ -246,7 +258,7 @@ func advance_threat(m,dt):
 		burst(m.pos,"miss")
 		return true
 	if approach(start,m.pos,game.jet.position).distance_squared_to(game.jet.position)<225.:
-		if game.stunt<=0.:
+		if not roll_guard():
 			hurt_player(rules.rocket_damage)
 			announce("导弹命中   -%d"%rules.rocket_damage,1.1)
 		return true
@@ -275,6 +287,9 @@ func toggle_follow():
 		return
 	if foes.is_empty() and waiting<=0.:return
 	tracking=not tracking
+	resume_chase=false
+	stick_idle=0.
+	off_aim=0.
 	turn_sign=1.
 	if not selected.is_empty():
 		var local=game.jet.basis.inverse()*(selected.pos-game.jet.position)
@@ -287,8 +302,30 @@ func assisted_speed()->float:
 	if selected.cosine<.75 or selected.dist>430. or game.jet.basis.z.dot(selected.basis.z)<.5:return 153.
 	return clampf(selected.speed+(selected.dist-295.)*.23,100.,153.)
 
-func pilot_axes(manual:Vector2)->Vector2:
-	if manual.length_squared()>(.014 if rules.assisted else .008):tracking=false
+func roll_guard()->bool:
+	# The dodge triggers at roll start. The remaining animation is vulnerable.
+	var window=.50 if rules.level==Difficulty.Level.RELAXED else .35
+	return game.stunt>ROLL_LENGTH-window+.00001
+
+func chase_tip()->String:
+	if tracking or selected.is_empty() or finish_delay>0. or game.return_turn!=0.:return ""
+	if resume_chase and stick_idle>0.:return "松杆后自动追击"
+	if rules.level==Difficulty.Level.EASY and off_aim>=.65 and stick_idle>.2:return "点追击或按 T 重新跟随"
+	return ""
+
+func pilot_axes(manual:Vector2,dt:float=1./60.)->Vector2:
+	if manual.length_squared()>(.014 if rules.assisted else .008):
+		if tracking and rules.level==Difficulty.Level.RELAXED:resume_chase=true
+		tracking=false
+		stick_idle=0.
+	else:
+		stick_idle+=dt
+		if resume_chase and stick_idle+.00001>=RETURN_DELAY and game.return_turn==0. and finish_delay<=0.:
+			resume_chase=false
+			tracking=true
+			if not selected.is_empty():
+				turn_sign=-1. if game.jet.basis.x.dot(selected.pos-game.jet.position)<0. else 1.
+	off_aim=off_aim+dt if not tracking and not can_hit and not selected.is_empty() else 0.
 	if game.return_turn!=0.:
 		if not rules.assisted:tracking=false
 		return manual
@@ -466,7 +503,7 @@ func maneuver(e:Dictionary,dt:float):
 				target_h+=sin(time*1.78)*46.
 				desired=189. if second else (182. if e.hp<165. else 153.)
 		var missile_min=510. if second else 810.
-		if ((ace and not raven) or e.role=="hunter") and dist<1500. and dist>missile_min and facing>.83 and e.visible and rocket_wait<=0. and game.stunt<=0.:
+		if ((ace and not raven) or e.role=="hunter") and dist<1500. and dist>missile_min and facing>.83 and e.visible and rocket_wait<=0. and not roll_guard():
 			launch_threat(e)
 		# Raiders aim at the transport even when the pilot is out of sight.
 		if dist<875. and dist>155. and facing>.93 and e.reload<=0. and (clear_view(e.pos,prey) if raider else e.visible):
@@ -563,13 +600,13 @@ func take_hit(e:Dictionary,amount:float,p:Vector3,weapon:String):
 				escort={}
 				announce("白鹭号已安全撤离",1.65)
 				log_event("escort safe")
-			if survival and kills>game.campaign.personal:
-				game.campaign.personal=kills
-				game.save_choices()
+			if survival:game.checkpoint_survival()
 		else:
 			elapsed=time
 			finish_delay=1.96
 			tracking=false
+			resume_chase=false
+			game.confirm_victory()
 
 func approach(a:Vector3,b:Vector3,p:Vector3)->Vector3:
 	var ab=b-a
@@ -588,7 +625,7 @@ func update_bullets(dt):
 		if s.hostile:
 			if approach(start,s.pos,game.jet.position).distance_squared_to(game.jet.position)<90.:
 				shots.remove_at(i)
-				if game.stunt<=0.:hurt_player(rules.damage)
+				if not roll_guard():hurt_player(rules.damage)
 				if hull==0:return
 			elif not escort.is_empty() and approach(start,s.pos,escort.pos).distance_squared_to(escort.pos)<400.:
 				shots.remove_at(i)

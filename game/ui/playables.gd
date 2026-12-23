@@ -126,7 +126,7 @@ func describe(g):
 		labels=[back,"Gale · Male" if en else "凌风 · 男","Lark · Female" if en else "云雀 · 女",u.roster.confirm_text(u)]
 		focus="pick"+str(i)
 		hot="confirm"
-		hint=("%d XP per kill, %d for victory and %d extra for a boss win." if en else "每击落 1 架 +%d，通关 +%d，首领关额外 +%d。")%[pilot.KILL_XP,pilot.VICTORY_XP,pilot.BOSS_VICTORY_XP]
+		hint=("%d XP per kill, %d for victory and %d extra for a boss win." if en else "每击落 1 架 +%d，通关 +%d，首领关额外 +%d。")%[pilot.KILL_XP,u.roster.victory_xp(pilot,c.difficulty),pilot.BOSS_VICTORY_XP]
 	elif menu=="map":
 		title=u.loc(c.TITLES[u.preview])
 		keys=["close","difficulty"]
@@ -146,7 +146,7 @@ func describe(g):
 		sub=u.loc("点选难度即可保存" if g.state=="start" else "点选后立即重试本关")
 		for i in 4:
 			keys.append("level"+str(i))
-			labels.append(u.loc(c.Difficulty.NAMES[i]))
+			labels.append(u.loc(c.Difficulty.NAMES[i])+"  +%d XP"%u.roster.victory_xp(c.pilots,i))
 		focus="level"+str(c.difficulty)
 	elif menu=="options":
 		title=u.loc("设置")
@@ -184,7 +184,17 @@ func describe(g):
 		keys.append("pilots")
 		labels.append(("Pilot   " if en else "驾驶员   ")+u.roster.callsign(u,c.pilots.active)+"   LV.%d"%c.pilots.level(c.pilots.active))
 		keys.append("career")
-		labels.append(("Career" if en else "飞行生涯")+(("  +%d"%c.career.bounty()) if c.career.bounty()>0 else (" · Daily" if en else " · 每日")))
+		labels.append("Career" if en else "飞行生涯")
+		# Leave the last slot for Retry on errors. Keep all four rows on screen.
+		if g.sync_status!="failed":
+			var reward=c.career.bounty()
+			var points=c.career.available(c.pilots)
+			if reward==0 and points>0:
+				keys.append("talents")
+				labels.append(("Talents · %d SP" if en else "天赋 · %d 点")%points)
+			else:
+				keys.append("daily")
+				labels.append(("Daily" if en else "每日挑战")+((" +%d"%reward) if reward>0 else ""))
 		hot="combat"
 	elif flying:
 		title=(("%d / %d"%[b.kills,b.total] if b.total else str(b.kills))+"  "+u.loc("击落")+"   ·   "+str(b.hull)+" HP") if g.combat else u.loc("自由飞行")
@@ -204,6 +214,7 @@ func describe(g):
 			hot="gun"
 			if locked:tone="missile"
 			if b.can_hit and not b.jam:tone+=" gun"
+			if b.roll_guard():tone+=" roll"
 	elif g.state=="pause":
 		title=u.loc("飞行暂停")
 		keys=["resume","restart","home","invert","safe","mute"]
@@ -229,12 +240,16 @@ func describe(g):
 	if flying:
 		if not g.combat:hint=u.loc("左侧滑动控制方向与升降  ·  按住加力提速")
 		elif b.danger():hint=u.loc("导弹来袭   /   立即翻滚")
+		elif b.chase_tip()!="":hint=u.loc(b.chase_tip())
 		elif b.notice>0.:hint=u.feedback(b.feedback)
 		elif b.rules.manual:hint=u.loc("手动驾驶，把准星移到提前量菱形上")
 		elif b.can_hit and not b.jam:hint=u.loc("已对准目标，按住右下角机炮")
 		elif b.lock>=1. and b.ammo>0 and b.reload<=0.:hint=u.loc("已锁定，点导弹发射")
+		elif b.resume_chase:hint=u.loc("松开摇杆后恢复追击")
 		else:hint=u.loc("点追击可重新跟随") if not b.tracking else u.loc("正在自动追击，推摇杆可接管")
-	elif menu=="map":hint=u.loc(c.PLANS[u.preview])
+	elif menu=="map":
+		hint=u.loc(c.PLANS[u.preview])
+		if u.preview==c.ENDLESS:sub=mode+("   ·   Best %d   /   All %d" if en else "   ·   本档 %d   /   总纪录 %d")%[c.survival_by_mode[c.difficulty],c.personal]
 	elif menu=="difficulty":hint=u.loc(c.Difficulty.GUIDES[c.difficulty])
 	elif menu=="workshop":hint=u.loc(u.workshop.DETAILS[u.workshop.selected])
 	elif hint=="" and g.best_kills>0:hint=("Best kills in one sortie   " if en else "单局最高击落   ")+str(g.best_kills)

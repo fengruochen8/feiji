@@ -3,7 +3,7 @@ extends RefCounted
 enum Level { RELAXED, EASY, HARD, REALISTIC }
 const NAMES=["轻松","简单","困难","现实"]
 const GUIDES=[
-	"自动追击，机炮辅助范围大，反击较缓",
+	"自动追击，松杆后恢复，机炮辅助范围大",
 	"自动追击，保留瞄准辅助，敌机逐步加强",
 	"手动开启追击，敌机反击更频繁",
 	"手动飞行，需瞄准提前量，锁定更严格"

@@ -3,7 +3,7 @@ extends SceneTree
 # V1.4 workshop regression.  This suite deliberately owns one profile only.
 # It covers persistent economy and live sortie snapshots.  The UI flow itself
 # is exercised separately because a purchase button must also test its layout.
-const PROFILE="res://../artifacts/v180/upgrade-test.cfg"
+const PROFILE="res://../artifacts/v181/upgrade-test.cfg"
 const Upgrade=preload("res://combat/upgrades.gd")
 var app
 var campaign

@@ -14,6 +14,9 @@ var claimed=0
 var new_badges=0
 var running=false
 var logged_ms=0
+var ledger_kills=0
+var ledger_gun=0
+var counted_sortie=false
 
 func _init():
 	for key in METRICS:totals[key]=0
@@ -86,6 +89,9 @@ func tune(stats,p):
 func begin():
 	running=true
 	logged_ms=0
+	ledger_kills=0
+	ledger_gun=0
+	counted_sortie=false
 	new_badges=0
 
 func clock_flight(seconds:float):
@@ -112,23 +118,36 @@ func medal_count():
 		if badges & (1<<i):count+=1
 	return count
 
-func finish(c,b,seconds,combat,won):
+func record(c,b,seconds,combat,won):
 	if not running:return
 	clock_flight(seconds)
-	running=false
 	if not combat:return
 	roll_day(today())
-	var kills=maxi(0,b.kills)
-	var gun=clampi(b.gun_kills,0,kills)
+	var all_kills=maxi(0,b.kills)
+	var all_gun=clampi(b.gun_kills,0,all_kills)
+	var kills=maxi(0,all_kills-ledger_kills)
+	var gun=clampi(all_gun-ledger_gun,0,kills)
+	ledger_kills=maxi(ledger_kills,all_kills)
+	ledger_gun=maxi(ledger_gun,all_gun)
 	var ledger={"kills":kills,"gun":gun,"missile":kills-gun,"wins":int(won),
 		"boss":int(won and c.is_boss_stage(b.stage)),"flawless":int(won and b.damage_taken==0)}
-	if kills>0 or seconds>=1. or won:totals.sorties+=1
-	totals.best=maxi(totals.best,kills)
+	if not counted_sortie and (all_kills>0 or seconds>=1. or won):
+		totals.sorties+=1
+		counted_sortie=true
+	totals.best=maxi(totals.best,all_kills)
 	for key in ledger:totals[key]+=ledger[key]
 	for i in 3:daily[i]=mini(target(i),daily[i]+ledger[metric(i)])
 	var old=medal_count()
 	unlock(c)
-	new_badges=medal_count()-old
+	new_badges+=medal_count()-old
+
+func checkpoint(c,b,seconds):
+	record(c,b,seconds,true,false)
+
+func finish(c,b,seconds,combat,won):
+	if not running:return
+	record(c,b,seconds,combat,won)
+	running=false
 
 func number(cfg,key,cap=2147483647):
 	var value=cfg.get_value("career",key,0)
@@ -138,6 +157,9 @@ func number(cfg,key,cap=2147483647):
 func load_profile(cfg,c):
 	running=false
 	new_badges=0
+	ledger_kills=0
+	ledger_gun=0
+	counted_sortie=false
 	for key in METRICS:totals[key]=number(cfg,key,9000000000000)
 	# Legacy campaigns know medals, XP and high scores, not lifetime kill counts.
 	totals.best=maxi(totals.best,maxi(c.personal,c.pilots.stored_int(cfg.get_value("pilot","best_kills",0),0)))
