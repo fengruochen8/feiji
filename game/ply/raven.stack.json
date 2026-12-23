@@ -1,0 +1,36 @@
+{
+  "format": "ply2d-stack/1",
+  "name": "raven",
+  "size": [
+    72,
+    68,
+    24
+  ],
+  "slices": 24,
+  "pivot": [
+    35.5,
+    33.5,
+    0
+  ],
+  "offset": [
+    0,
+    0,
+    0
+  ],
+  "voxels": 12938,
+  "colors": 7,
+  "files": {
+    "slices": "raven_slices.png"
+  },
+  "godot": {
+    "origin": [
+      -18,
+      -3.5,
+      -17
+    ],
+    "unit": 0.5,
+    "surface": "raven.bin",
+    "quads": 1019,
+    "area": 7424
+  }
+}

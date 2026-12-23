@@ -1,0 +1,59 @@
+# Original solid-color mobile palette
+newmtl hull_light
+Kd 0.68 0.76 0.78
+Ks 0.20 0.27 0.28
+Ns 36
+
+newmtl hull_dark
+Kd 0.18 0.27 0.31
+Ks 0.16 0.23 0.24
+Ns 30
+
+newmtl panel_mid
+Kd 0.33 0.46 0.50
+Ks 0.13 0.20 0.22
+Ns 28
+
+newmtl panel_light
+Kd 0.74 0.83 0.83
+Ks 0.18 0.24 0.25
+Ns 25
+
+newmtl panel_navy
+Kd 0.035 0.10 0.15
+Ks 0.08 0.18 0.22
+Ns 40
+
+newmtl canopy_gold
+Kd 0.95 0.39 0.08
+Ks 0.95 0.62 0.25
+Ns 150
+d 0.9
+
+newmtl canopy_hi
+Kd 1.0 0.76 0.37
+Ks 1.0 0.85 0.56
+Ns 180
+
+newmtl accent_red
+Kd 0.86 0.055 0.035
+Ks 0.42 0.04 0.02
+Ns 52
+
+newmtl engine_metal
+Kd 0.57 0.67 0.68
+Ks 0.86 0.90 0.90
+Ns 120
+
+newmtl intake_void
+Kd 0.012 0.02 0.026
+Ns 5
+
+newmtl engine_void
+Kd 0.007 0.012 0.018
+Ns 5
+
+newmtl engine_glow
+Kd 1.0 0.22 0.015
+Ke 1.0 0.10 0.0
+Ns 12

@@ -1,0 +1,36 @@
+{
+  "format": "ply2d-stack/1",
+  "name": "carrier",
+  "size": [
+    104,
+    88,
+    32
+  ],
+  "slices": 32,
+  "pivot": [
+    51.5,
+    43.5,
+    0
+  ],
+  "offset": [
+    0,
+    0,
+    0
+  ],
+  "voxels": 18844,
+  "colors": 5,
+  "files": {
+    "slices": "carrier_slices.png"
+  },
+  "godot": {
+    "origin": [
+      -39.52,
+      -6.66,
+      -34.44
+    ],
+    "unit": 0.76,
+    "surface": "carrier.bin",
+    "quads": 1200,
+    "area": 10484
+  }
+}

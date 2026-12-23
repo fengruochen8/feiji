@@ -1,0 +1,36 @@
+{
+  "format": "ply2d-stack/1",
+  "name": "pods",
+  "size": [
+    88,
+    28,
+    8
+  ],
+  "slices": 8,
+  "pivot": [
+    43.5,
+    13.5,
+    0
+  ],
+  "offset": [
+    0,
+    0,
+    0
+  ],
+  "voxels": 266,
+  "colors": 4,
+  "files": {
+    "slices": "pods_slices.png"
+  },
+  "godot": {
+    "origin": [
+      -5.720000000000001,
+      -0.91,
+      -0.54
+    ],
+    "unit": 0.13,
+    "surface": "pods.bin",
+    "quads": 36,
+    "area": 448
+  }
+}

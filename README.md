@@ -1,0 +1,147 @@
+# 苍穹突击 · Sky Assault
+
+## V1.7.1 · 网页飞行视角
+
+使用 Godot 4.5.1 制作的第三人称像素空战游戏。网页与 Android 共用战役、飞行物理和 Ply2D 资源。当前网页版本为 V1.7.1，Android 原生版为 V1.6.0。
+
+[网页构建脚本](dev/web17/build.py) · [独立网页版构建](dev/web17/standalone.py) · [操作说明](release/Playables-v1.7.1/试玩与提审.md) · [验收记录](release/Playables-v1.7.1/验收记录.md)
+
+## 从源码运行
+
+使用 Godot 4.5.1 标准版导入 [game/project.godot](game/project.godot)，等资源导入完成，按 F5 即可运行。模型、地形、声音和字体已包含在仓库中。
+
+在 Windows 下构建网页版需要 Python 3.10 或更新版、Node.js 22 和 Godot 4.5.1。以下路径均相对于仓库根目录。可从 [Godot 4.5.1 发行页](https://github.com/godotengine/godot-builds/releases/tag/4.5.1-stable) 获取对应编辑器和导出模板。
+
+| 路径 | 所需内容 |
+| --- | --- |
+| `tools/godot/` | Windows x64 编辑器压缩包中的两个 exe，包括 `Godot_v4.5.1-stable_win64_console.exe`。在此目录创建空文件 `_sc_` 可使用独立编辑器配置 |
+| `tools/web_nothreads_release.zip` | 从同版本导出模板包中提取的 Web 单线程模板，保留 ZIP 格式 |
+| `tools/android_release.apk` | 仅构建安卓版本时需要，从同一模板包提取 |
+
+本机工具、签名文件、测试存档、导出包与录屏保存在工作区，Git 仅跟踪源码、项目资源、启动脚本及发布所需的说明和素材。
+
+## 网页视角与构建
+
+在桌面画布上，跟拍距离系数从 1.21 调整到 1.42，沿镜头局部上方向抬升 1.40 个场景单位。视场角仍由油门控制。玩家战机、背景和瞄准标记共用相机变换。非网页版和小屏保留原始构图。缩放、暂停和横竖屏切换不会重置战局。
+
+![同一飞行动作前后对比](docs/web-camera.png)
+
+专用导出预设为Playables，游戏与安卓共享战役和美术，独立接入YouTube SDK。浏览器试玩通过回环地址提供，发布包由平台托管。取得权限前仅在本机与Google官方测试套件验证。
+
+在仓库根目录运行以下 PowerShell 命令。最后一行启动 Playables 本机模拟器，在终端按 Ctrl+C 停止。独立网页版构建完成后可双击 `release/启动网页版.cmd`。
+
+```powershell
+& .\tools\godot\Godot_v4.5.1-stable_win64_console.exe --headless --path game --editor --import --quit
+python dev/web17/build.py
+python dev/web17/standalone.py
+python dev/web17/regression.py
+node dev/framing17/check.cjs
+python dev/framing17/routes.py
+python dev/web17/preview.py --open
+```
+
+构建会检查固定模板版本的接口、压缩还原、包体和SDK模拟测试。只改网页壳时可使用 `python dev/web17/build.py --reuse`。正式联调使用 `http://127.0.0.1:18763/hosted/`，这个入口从发行ZIP逐文件返回原件。默认根路径加载本机模拟器。旧版本的发行产物和验收数据分别保留。
+
+如需重新测量视角，在项目根目录执行下面的命令。在窗口中渲染，画面取自独立的 1280 × 720 游戏视口。对照图使用本版代码的近景和远景参数。
+
+```powershell
+$proof = New-Item -ItemType Directory -Force artifacts/v171/framing
+foreach ($name in 'verify','pair171') {
+    $log = Join-Path $proof.FullName "$name.log"
+    & .\tools\godot\Godot_v4.5.1-stable_win64_console.exe --path game --log-file $log --resolution 320x144 --audio-driver Dummy --disable-vsync --fixed-fps 60 --quit-after 900 --script "../dev/framing17/$name.gd"
+}
+```
+
+在完成画面对比、战役验证和 SDK 测试后，把本轮包的 SHA-256 及检测结果写入本版验收记录，再运行 `python dev/web17/package.py`。这一步校验两个发行包并单独归档源码和本机模拟器。
+
+构建输出位于 `release/Playables-v1.7.1/` 和 `release/Web-v1.7.1/`。本机模拟器可直接使用 `dev/web17/preview.py`，归档脚本完成后也可双击 `release/Playables-v1.7.1/本机试玩.cmd`。
+
+## V1.6.0 · 安卓和独立网页
+
+安卓与HTML5横屏第三人称像素空战，半拟真街机操作。独立单机项目，使用Godot 4.5.1兼容渲染器。包名 `com.chen.skyassault`，版本号1.6.0，versionCode为11。
+
+安卓安装包由 `build.ps1` 生成在 `release/SkyAssault-v1.6.0.apk`。旧版网页脚本位于 `dev/web16/`，当前开发使用 `dev/web17/`。
+
+首页左上角选择EN或中文。已存在的中文档案保留中文。新安装的安卓包按系统语言选择，普通网页首次进入为英文。英文词典在 `game/ui/english.gd`。连接键盘时，飞行中按C隐藏整套仪表，再按C或H恢复。触屏可点右上角原有HUD键切换简洁模式。
+
+### 历史版本的构建和验证
+
+- 使用Godot 4.5.1官方单线程模板 `tools/web_nothreads_release.zip`。导入游戏资源后运行 `python dev/web16/build.py`，生成 `release/web`、普通网页包和Playables预览包。启动脚本只在本机回环端口提供游戏文件。普通网页包解压至HTTP(S)站点根目录即可，保留相对路径和WASM文件类型。普通网页和安卓各有独立的本地存档。
+- `node dev/web16/test_host.cjs` 验证模拟SDK。运行 `python dev/web16/fixture.py` 可在本地查看独立的测试页面。模拟平台数据与按钮只出现在测试目录。Playables预览包按[官方接入说明](https://developers.google.com/youtube/gaming/playables/reference/getting_started)加载SDK，在平台环境内接收语言、暂停和音频事件，串行写入云存档。数据载入失败后禁止覆盖。临时切换的语言不写入云端。官方环境联调与认证待开通。
+- 第5条Shorts基于 `artifacts/v16/qa/sortie1.mp4`，运行 `python dev/shorts16/feature.py` 可重剪，需要FFmpeg、NumPy和本机字体。前4条使用V1.5录屏和 `dev/shorts16/build_shorts.ps1`。不包含上传操作。
+
+## 游戏内容
+
+- 玩家战机沿用原始Stormwing轮廓，Ply2D生成29层机体，机炮吊舱、导弹挂架、空中导弹均独立建模。普通敌机、猎手、护航威胁、寒鸦、赤冕和白鹭号各有分层模型。机库、改装和战斗共用模型与涂装。
+- 树林由64个Ply2D树冠变体组成，近景有分簇阔叶树和分层杉树，远处采用分级采样。新增Ply2D云簇，重调山脊、远海、反光和岸线。辅助追击时准星靠近目标后改为上下短线，手动瞄准保持原样。
+- 继续提供武器和机甲两类改装，6个模块各5级。首页、机库和结算页都能进入改装。战役结算和无尽击落获得改装点，原有玩家按通关、星级和Boss进度获得一次性补发。
+- 机炮、导弹、散热、装甲、加力引擎和波间修复都作用于实际飞行或战斗。购买成功立即保存，写入失败退回余额和等级。装备和涂装独立，开局读取装备数值，重飞可应用新等级。现实档雪岭封锁调整了第2波进场方向，波次和敌机数保持不变。
+
+- 2个大关，每3小关迎战1名Boss。群岛防线包含落霞初阵、雪岭封锁、月下护航。极夜攻势包含峡湾突围、暮色猎场、极夜王牌。
+- 1-3先护送白鹭号撤离，再击落冰蓝色的寒鸦。2-3迎战红金色的赤冕。Boss均在最后一波单独出现，半血后切换为急转扫射或加速反击，界面显示阶段和分段血条。
+- 每关以约45秒为目标，计时截止到最后击落。轻松、简单开局自动追击，困难档手动开启追击，现实档手动驾驶并自行瞄准。每关3至5波，各档共72、71、59、49架。无尽空域继续独立计分。
+- 存档沿用原路径。旧版第5关星级跟随极夜王牌转至2-3，保留已解锁的黑金涂装和无尽模式。旧版全通玩家可补玩2-2、重飞1-3。未改航线的V1.2记录沿用，其他旧用时保存在原分区。新版星级与分档用时写入`chapters`分区。
+- 一张群岛地形，落霞、雪岭、极光三套天空与地景配色。保留V0.1.2的战机比例、地景抗闪烁和自由飞行，保留V0.2的机炮、追击、锁定导弹与敌机还击。
+- 机库提供四套涂装，设置包含低空保护、操纵灵敏度、纵向反转、总静音和独立音乐开关。旧版 `user://pilot.cfg` 沿用，新增字段缺失时使用默认值。安卓与独立网页使用本地存档，Playables 版通过平台 SDK 存档。
+
+## 工程入口
+
+| 路径 | 内容 |
+| --- | --- |
+| `game/flight.gd` | 主场景、飞行物理、相机、分层渲染、存档和生命周期 |
+| `game/combat/upgrades.gd` | 改装点、六项升级、存档补发与装备参数 |
+| `game/ui/workshop.gd` | 战机预览、升级页、选项与触控 |
+| `game/combat/campaign.gd` | 编队、分档波次、起点、主题、评分规则、涂装与进度 |
+| `game/combat/difficulty.gd` | 每次出击读取难度、辅助范围、锁定与敌机参数 |
+| `game/combat/sortie.gd` | 波次、敌机、护航航路、射击、追击、制导与碰撞 |
+| `game/combat/visuals.gd` | 敌机与运输机、曳光、尾迹、命中和爆炸 |
+| `game/ply/` | Ply2D分层纹理、清单、可见面缓存、透视采样材质和运行时加载器 |
+| `dev/ply/` | 可复现的模型、树木和云层烘焙脚本，包含锁定的npm依赖版本 |
+| `game/world/` | 战机和群岛模型、地景材质、天空、分层像素采样 |
+| `game/ui/instruments.gd` | 触控、键盘、战斗仪表、雷达、菜单、机库和结算 |
+| `game/audio/engine.gd` | 引擎、风声、音效、背景音乐与结算短曲 |
+
+1280×720下，地景先以640×360渲染，再在同一帧内合成到320×180，最近邻放大。战机在独立的320×180网格绘制并描边，仪表单独绘制。原生版跟拍距离系数为 1.21，网页版根据画布宽度和触控条件在 1.21 至 1.42 之间调整。
+
+## 构建和测试
+
+此工作区可执行 `.\build.ps1`，使用 `tools/godot`、`tools/android_release.apk` 与本机CodexAndroidBuild中的JDK17、SDK35，自动导入、导出、16KB对齐、签名和校验。后续覆盖安装依赖原有签名文件，`private/` 独立于游戏资源，不随源码或APK分发。
+
+`build.ps1` 默认查找 `%USERPROFILE%\AppData\Local\CodexAndroidBuild\` 下的 `jdk17\jdk-17.0.21.1+2` 和 `sdk\build-tools\35.0.0`。在其他安装位置使用时，可调整脚本开头的本机路径。首次签名会在 `private/` 生成密钥并保存在本机。
+
+从项目目录执行以下 PowerShell 命令。各项检查使用项目内的独立测试配置，与玩家的安卓存档隔离。
+
+```powershell
+$godot = (Resolve-Path '.\tools\godot\Godot_v4.5.1-stable_win64_console.exe').Path
+New-Item -ItemType Directory -Path .\artifacts\v171 -Force | Out-Null
+foreach ($suite in 'locale_test','ply_test','flight_test','combat_test','encounter','campaign_test','boss_test','upgrade_test','workshop_test','upgrade_pace','difficulty_test','difficulty_route','pace_smoke','pace_advanced','pace_cannon') {
+    if (!(Test-Path "./artifacts/v171/$suite.log")) { New-Item -ItemType File -Path "./artifacts/v171/$suite.log" | Out-Null }
+    & $godot --headless --path game --log-file "../artifacts/v171/$suite.log" --script "../dev/$suite.gd"
+    if ($LASTEXITCODE) { throw "Failed $suite" }
+}
+```
+
+轻舟测试使用临时只读的 `Qingzhou_17` 实例，横屏1280×720，端口5576。`dev/device.ps1` 用于安装、截图及触摸测试。新版处于轻松档、选关页高亮第一关时，用 `python dev/record_waves.py 1 map` 启动第一关，通关后可用 `python dev/record_waves.py 2 next` 测试第二关。脚本读取当前游戏进程的锁定与射程事件，发送普通触控，并用安卓screenrecord记录。输出目录为 `artifacts/v16/qa/`。旧版录制脚本仅适用于相应历史版本。
+
+## Ply2D渲染流程
+
+在项目目录可用Node.js 22重新烘焙美术资源。仓库中已有生成结果，直接运行游戏或导出APK时无需安装Node.js。重新烘焙后应重新导入Godot资源。
+
+```powershell
+npm ci --prefix dev/ply --ignore-scripts --no-audit --no-fund
+node dev/ply/aircraft.mjs
+node dev/ply/land.mjs
+.\build.ps1 -ImportOnly
+```
+
+- `ply2d@0.1.1`的OBJ导入器读取自有机体。`createVolume`生成配色后的体素，`encodeStrip`导出PNG和`ply2d-stack/1`清单。每条带再通过`decodeStripVolume`校验。Ply2D坐标为x、前向、高度，Godot采用x、高度、负前向。
+- `stack.mjs`把不透明层的外表面合并为相邻矩形，二进制只存顶点、法线和索引。Godot从摄像机投影这些面，使用`texelFetch`从Ply2D原始切片逐像素取色，支持完整的俯仰、偏航、滚转和深度遮挡。网格在同机型之间共享，受击、涂装和升级参数各自独立。
+- 树冠和云簇用Ply2D的`drawVolumeInverse`预渲染，安卓端使用原场景的树卡和天空采样。山体和海面仍由Godot着色器绘制，继续使用原高度场、碰撞和航路。飞行、特效、仪表和安卓生命周期留在Godot。参考[Ply2D官方仓库](https://github.com/danielwh2/ply2d)，许可随包收录在`game/ply/Ply2D-LICENSE.txt`。
+
+使用带显示输出的Godot运行`--path game --resolution 1280x720 --script ../dev/ply_gallery.gd`可生成机型展示图。`dev/compare_ply.ps1`以轻舟同航线录制的`free14.mp4`和`free15.mp4`输出左右对照视频。
+
+## 资源维护
+
+- `art/jet/build_stormwing.py` 制作原始机体，`dev/aircraft.py` 为旧版网格生成器，`dev/world.py` 生成地形与树木布局，`dev/pixel_art.py`、`dev/wordmark.py`、`dev/fireball.py` 制作像素素材。
+- `dev/sound.py`、`dev/combat_audio.py`、`dev/score.py` 分别生成飞行声、战斗音效和原创配乐。修改中文文案后用 `dev/fonts.py` 更新字体子集。生成器使用NumPy、Pillow、fontTools及Windows上的Noto Sans SC可变字体。
+- 引擎和字体许可见 `game/Godot-LICENSE.txt`、`game/Godot-COPYRIGHT.txt`、`game/ui/OFL.txt`。原始参考视频和其他项目文件未打入安装包。

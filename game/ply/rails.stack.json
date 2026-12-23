@@ -1,0 +1,36 @@
+{
+  "format": "ply2d-stack/1",
+  "name": "rails",
+  "size": [
+    88,
+    28,
+    8
+  ],
+  "slices": 8,
+  "pivot": [
+    43.5,
+    13.5,
+    0
+  ],
+  "offset": [
+    0,
+    0,
+    0
+  ],
+  "voxels": 604,
+  "colors": 3,
+  "files": {
+    "slices": "rails_slices.png"
+  },
+  "godot": {
+    "origin": [
+      -5.720000000000001,
+      -0.91,
+      -0.54
+    ],
+    "unit": 0.13,
+    "surface": "rails.bin",
+    "quads": 126,
+    "area": 1100
+  }
+}

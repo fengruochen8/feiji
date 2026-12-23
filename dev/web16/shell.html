@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d152c">
+<title>Sky Assault · Pixel Air Combat</title>
+<link rel="icon" href="index.icon.png">
+<style>
+*{box-sizing:border-box}
+body,html{margin:0;width:100%;height:100%;overflow:hidden;background:#080e20;color:#fff1cb;font-family:Consolas,monospace;touch-action:none;user-select:none}
+main{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;place-items:center;container-type:size}
+canvas{outline:none;display:block;width:min(100cqw,177.778cqh)!important;height:min(100cqh,56.25cqw)!important;touch-action:none}
+#flight{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#111b37 0 37%,#18284b 37% 50%,#1e3358 50% 67%,#18284b 67% 76%,#111b37 76%)}
+#loading{width:min(86vw,84vh,31rem);text-align:center}
+img{width:min(15vh,20vw);image-rendering:pixelated}
+h1{font:italic 1000 clamp(21px,min(9vw,10vh),62px)/1.05 Arial,sans-serif;margin:.17em 0 .25em;letter-spacing:-.045em;text-shadow:0 4px #eb643c,0 8px #0f1933}
+#bar{margin:1.4rem 8% .7rem;background:#101a34;border:3px solid #5a76a3;padding:4px}
+#fill{height:10px;width:0%;background:repeating-linear-gradient(90deg,#ffb752 0 16px,#142240 16px 20px)}
+#hint{font-size:clamp(10px,2.4vh,16px);color:#adffec;line-height:1.45}
+footer,aside{position:absolute;pointer-events:none;text-align:center;width:100%;display:none;font-size:clamp(11px,1.15vw,17px);color:#bdcbe2}
+footer{bottom:calc((100cqh - 56.25cqw)/4 - 0.55em)}
+aside{top:16%;font-weight:bold;color:#ffbf61;line-height:2;font-size:15px}
+@media (min-aspect-ratio:1/1) and (min-height:550px) and (min-width:850px) and (pointer:fine) {
+  main{bottom:32px}
+  footer{display:block;bottom:-25px;font-size:clamp(11px,.96vw,15px);color:#acbddb}
+}
+@media (orientation:portrait){aside{display:block}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="canvas" width="1280" height="720" tabindex="0" aria-label="Sky Assault" oncontextmenu="return false">WebGL 2 required</canvas>
+<footer>WASD &nbsp; Fly　 J &nbsp; Guns　 K &nbsp; Missile　 Q &nbsp; Roll　 T &nbsp; Chase　 Tab &nbsp; Target　 P &nbsp; Pause　 C &nbsp; Hide HUD</footer>
+<aside>Rotate for a wider view<br>横屏飞行体验更佳</aside>
+<div id="flight" role="status"><div id="loading">
+<img src="index.icon.png" alt="">
+<h1>SKY ASSAULT</h1>
+<div id="bar"><div id="fill"></div></div>
+<div id="hint">PREPARING FLIGHT</div>
+</div></div>
+</main>
+<!--HOST_SDK-->
+<script src="host.js"></script>
+<script src="index.js"></script>
+<script>
+const config = /*CONFIG*/
+const screenCover = document.getElementById('flight')
+const fillBar = document.getElementById('fill')
+const hint = document.getElementById('hint')
+const board = document.getElementById('canvas')
+window.SkyHost = createSkyHost(window.ytgame, () => {
+  document.title = "Sky Assault · Pixel Air Combat"
+  screenCover.remove()
+  board.focus({preventScroll:true})
+})
+async function launch() {
+  if (location.protocol === 'file:') throw new Error('Use the included local server. 请使用启动脚本打开游戏。')
+  const missing = Engine.getMissingFeatures({threads:false})
+  if (missing.length) throw new Error(missing.join(' / '))
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await SkyHost.prepare()
+  if (SkyHost.playable) config.persistentPaths = []
+  const engine = new Engine(config)
+  await engine.startGame({
+    canvas: board,
+    onProgress(current,total) {
+      if (total > 0) {
+        const pc = Math.min(100, Math.floor(current*100/total))
+        fillBar.style.width = pc + '%'
+        hint.textContent = pc < 100 ? 'LOADING   ' + pc + '%' : 'STARTING ENGINES'
+      }
+    },
+    onPrintError(message) {
+      console.error(message)
+      if (screenCover.isConnected && /SCRIPT ERROR|Failed to load|[Uu]nreachable/.test(message))
+        hint.textContent = String(message).slice(0,180)
+    }
+  })
+}
+launch().catch(error => {hint.textContent=String(error).slice(0,240); console.error(error)})
+</script>
+</body>
+</html>

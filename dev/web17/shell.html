@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a1023">
+<title>Sky Assault</title>
+<link rel="icon" href="index.icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="https://www.youtube.com/game_api/v1"></script>
+</head>
+<body>
+<main id="main">
+<div id="frame">
+<canvas id="canvas" width="1280" height="720" tabindex="0" aria-label="Sky Assault">WebGL 2 required</canvas>
+<section id="deck">
+<header><i></i><b id="mission"></b><small id="telemetry"></small></header>
+<div id="orders"></div>
+<div id="controls"></div>
+</section>
+</div>
+<footer id="keys"></footer>
+</main>
+<div id="flight" role="status">
+<div id="loading">
+<img src="index.icon.png" alt="">
+<h1>SKY ASSAULT</h1>
+<div id="bar"><div id="fill"></div></div>
+<div id="hint">LOADING FLIGHT SYSTEMS</div>
+</div>
+</div>
+<script src="host.js"></script>
+<script src="assets.js"></script>
+<script src="deck.js"></script>
+<script src="index.js"></script>
+<script>
+'use strict'
+const config = /*CONFIG*/
+const cover = document.getElementById('flight')
+const hint = document.getElementById('hint')
+const board = document.getElementById('canvas')
+const fill = document.getElementById('fill')
+let failed = false
+function showFailure(error) {
+  failed = true
+  if (cover.isConnected) hint.textContent = 'Unable to start · 请重新打开游戏'
+  console.error(error)
+}
+async function launch() {
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  window.SkyHost = createSkyHost(window.ytgame, () => {
+    document.title = 'Sky Assault'
+    cover.remove()
+    if (!SkyHost.paused) board.focus({preventScroll:true})
+  })
+  SkyHost.deck = createDeck(SkyHost,board)
+  const ready = SkyHost.prepare()
+  const missing = Engine.getMissingFeatures({threads:false})
+  if (missing.length || !window.DecompressionStream) throw Error('WebGL 2 / gzip required')
+  const engine = new Engine(config)
+  // Overlap the SDK read with code download. Never run the game before loadData.
+  const engineCode = Engine.load(config.executable, config.fileSizes['index.wasm'])
+  await Promise.all([ready,engineCode])
+  await SkyHost.whenRunning()
+  document.documentElement.lang = SkyHost.english ? 'en' : 'zh-CN'
+  document.getElementById('keys').textContent = SkyHost.english
+    ? 'WASD  Fly    J  Guns    K  Missile    Q  Roll    T  Chase    Tab  Target    P  Pause'
+    : 'WASD  操纵    J  机炮    K  导弹    Q  翻滚    T  追击    Tab  换目标    P  暂停'
+  await engine.startGame({
+    canvas:board,
+    locale:SkyHost.english?'en':'zh-CN',
+    onProgress(current,total) {
+      if (failed || total <= 0 || SkyHost.paused) return
+      const pc = Math.min(100,Math.floor(current*100/total))
+      fill.style.width = pc+'%'
+      hint.textContent = pc < 100 ? (SkyHost.english?'LOADING  ':'正在加载  ')+pc+'%' : (SkyHost.english?'STARTING ENGINES':'正在启动引擎')
+    },
+    onPrintError(message) {
+      if (/SCRIPT ERROR|Failed to load|[Uu]nreachable/.test(message)) showFailure(message)
+      else console.error(message)
+    }
+  })
+}
+launch().catch(showFailure)
+</script>
+</body>
+</html>

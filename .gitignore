@@ -1,0 +1,47 @@
+# Local tools and generated build products
+/tools/*
+!/tools/*.py
+/artifacts/
+/release/*
+!/release/launch_web.py
+!/release/启动网页版.cmd
+!/release/启动网页版-v1.6.0.cmd
+!/release/Playables-v1.7.1/
+/release/Playables-v1.7.1/*
+!/release/Playables-v1.7.1/本机试玩.cmd
+!/release/Playables-v1.7.1/试玩与提审.md
+!/release/Playables-v1.7.1/验收记录.md
+!/release/Playables-v1.7.1/Listing/
+/release/Playables-v1.7.1/Listing/*
+!/release/Playables-v1.7.1/Listing/metadata-draft.md
+!/release/Playables-v1.7.1/Listing/thumbnail-*.png
+*.apk
+*.aab
+*.idsig
+*.zip
+*.mp4
+*.webm
+*.log
+
+# Signing credentials, private settings and local saves
+/private/
+export_credentials.cfg
+*.jks
+*.keystore
+*.pem
+*.key
+*.p12
+*.pfx
+*.pass
+.env
+.env.*
+pilot.cfg
+
+# Editor and dependency caches
+.godot/
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db

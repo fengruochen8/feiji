@@ -1,0 +1,35 @@
+extends "campaign_test.gd"
+
+func test():
+	path=ProjectSettings.globalize_path("res://../artifacts/v171/locale.cfg")
+	var old=ConfigFile.new()
+	old.set_value("pilot","safe",false)
+	old.set_value("pilot","distance",1600.)
+	old.save(path)
+	create()
+	check(not g.english and not g.safe,"legacy pilot keeps Chinese and saved preferences")
+	var button=ui.language_rect()
+	tap(button.position+Vector2(42,25))
+	check(g.english and g.saved,"English button")
+	tap(button.position+Vector2(42,25))
+	check(g.english,"language selection is idempotent")
+	for stage in 7:
+		check(ui.loc(c.PLANS[stage]).split("\n").size()==2 and ui.loc(c.PLANS[stage])!=c.PLANS[stage],"briefing %d"%stage)
+	check(ui.feedback("导弹命中   -12")=="Missile hit   -12","damage")
+	check(ui.feedback("首领来袭   "+c.boss_name(2))=="Boss inbound   Raven","boss name")
+	check(ui.feedback("机炮击落   + 1")=="Gun kill   + 1","kill feed")
+	await leave()
+	create()
+	check(g.english and g.personal_best==1600. and not g.safe,"language and legacy progress survive restart")
+	g.action("combat")
+	g.action("cinematic")
+	check(g.state=="fly" and ui.cinematic,"cinematic view")
+	g.action("hud")
+	check(not ui.cinematic,"restore controls")
+	g.action("home")
+	tap(button.position+Vector2(120,25))
+	check(not g.english and ui.loc("战役出击")=="战役出击","Chinese button")
+	await leave()
+	# Give the audio server time to release active WAV playback on shutdown.
+	await create_timer(.3).timeout
+	quit(0 if issues.is_empty() else 1)

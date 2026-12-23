@@ -1,0 +1,36 @@
+{
+  "format": "ply2d-stack/1",
+  "name": "stormwing",
+  "size": [
+    82,
+    96,
+    29
+  ],
+  "slices": 29,
+  "pivot": [
+    40.5,
+    47.5,
+    0
+  ],
+  "offset": [
+    0,
+    0,
+    0
+  ],
+  "voxels": 23303,
+  "colors": 10,
+  "files": {
+    "slices": "stormwing_slices.png"
+  },
+  "godot": {
+    "origin": [
+      -6.21370014270982,
+      -1.3125280992510338,
+      -8.00007577683101
+    ],
+    "unit": 0.15155366201731268,
+    "surface": "stormwing.bin",
+    "quads": 2822,
+    "area": 13530
+  }
+}
