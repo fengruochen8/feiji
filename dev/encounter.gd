@@ -3,7 +3,7 @@ extends SceneTree
 func _initialize():call_deferred("run")
 func run():
 	var g=load("res://flight.tscn").instantiate()
-	g.profile_path=ProjectSettings.globalize_path("res://../artifacts/v190/test-encounter.cfg")
+	g.profile_path=ProjectSettings.globalize_path("res://../artifacts/v191/test-encounter.cfg")
 	root.add_child(g)
 	g.campaign.stage=0
 	g.campaign.difficulty=2 # Replay the V1.0 manual pursuit timing.

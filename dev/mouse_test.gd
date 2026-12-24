@@ -12,6 +12,12 @@ func click(p:Vector2,button:int,down:bool):
 	e.button_index=button
 	e.pressed=down
 	ui._input(e)
+
+func wheel(p:Vector2,button:int):
+	# Wheel and middle button are emitted as real mouse-button events by Web.
+	# The release event is intentionally included to match browser input.
+	click(p,button,true)
+	click(p,button,false)
 func left(p:Vector2):
 	click(p,MOUSE_BUTTON_LEFT,true)
 	click(p,MOUSE_BUTTON_LEFT,false)
@@ -22,7 +28,7 @@ func mouse(p:Vector2):
 	ui._input(e)
 
 func test():
-	path=ProjectSettings.globalize_path("res://../artifacts/v190/mouse-test.cfg")
+	path=ProjectSettings.globalize_path("res://../artifacts/v191/mouse-test.cfg")
 	var cfg=ConfigFile.new()
 	cfg.set_value("pilot","muted",true)
 	cfg.set_value("pilot","distance",6543.)
@@ -146,5 +152,86 @@ func test():
 	check(not ui.devices.desktop and not ui.devices.pointing and ui.held("gun"),"touch resumes original combat controls")
 	touch(ui.pos("gun"),false,4)
 	check(not ui.held("gun"),"touch releases independently")
+	# V1.9.1 keeps ordinary keyboard and pointer aim, then layers every
+	# flight action onto a clickable desktop control. Use the actual rects
+	# so this catches render/hit-test drift after layout changes.
+	mouse(center)
+	var boost_rect=ui.devices.button_rect(ui,"boost")
+	var brake_rect=ui.devices.button_rect(ui,"brake")
+	var roll_rect=ui.devices.button_rect(ui,"roll")
+	click(boost_rect.get_center(),primary,true)
+	step()
+	check(g.boost and ui.devices.mouse_ui=="boost" and not ui.devices.pointing,"desktop boost button holds throttle without steering")
+	click(boost_rect.get_center(),primary,false)
+	click(brake_rect.get_center(),primary,true)
+	step()
+	check(g.braking and ui.devices.mouse_ui=="brake","desktop brake button holds independently")
+	click(brake_rect.get_center(),primary,false)
+	wheel(center,MOUSE_BUTTON_WHEEL_UP)
+	step()
+	check(g.boost and ui.devices.wheel=="boost","wheel up provides a temporary boost hold")
+	wheel(center,MOUSE_BUTTON_WHEEL_DOWN)
+	step()
+	check(g.braking and ui.devices.wheel=="brake","wheel down replaces boost with a temporary brake hold")
+	for n in 65:step()
+	check(ui.devices.wheel=="" and not g.boost and not g.braking,"wheel throttle expires without a stuck input")
+	wheel(roll_rect.get_center(),MOUSE_BUTTON_MIDDLE)
+	step()
+	check(g.stunt>0. and ui.devices.mouse_ui=="","middle click rolls without occupying the primary weapon")
+	# HUD and camera controls must stay reachable by mouse after HUD hiding.
+	left(ui.pos("hud"))
+	check(ui.clean,"desktop HUD button hides the standard instruments")
+	left(ui.pos("hud"))
+	check(not ui.clean,"desktop HUD button restores hidden instruments")
+	left(ui.pos("cinematic"))
+	check(ui.cinematic and not ui.held("gun") and ui.axes()==Vector2.ZERO,"desktop camera button clears flight input before hiding the HUD")
+	left(Vector2(ui.column,ui.H*.5))
+	check(not ui.cinematic,"clicking the cinematic scene returns to cockpit controls")
+	# Pointer-off configuration retains a drag stick for a mouse-only player.
+	g.action("pause")
+	g.action("controls")
+	g.action("controls_steer")
+	g.action("controls_close")
+	g.action("resume")
+	var stick=ui.devices.stick_center(ui)
+	click(stick,primary,true)
+	mouse(stick+Vector2(76,-48))
+	check(ui.devices.dragging and ui.axes().x>.45 and ui.axes().y<-.25,"disabled mouse steering exposes a draggable desktop stick")
+	click(stick+Vector2(76,-48),primary,false)
+	check(not ui.devices.dragging and ui.axes()==Vector2.ZERO,"desktop drag stick releases back to neutral")
+	g.controls.steer=true
+	# Touch remains an independent input source when desktop controls exist.
+	touch(ui.pos("boost"),true,7)
+	touch(ui.pos("gun"),true,8)
+	step()
+	check(g.boost and ui.held("gun") and not ui.devices.desktop,"touch can hold boost and cannon together")
+	touch(ui.pos("gun"),false,8)
+	touch(ui.pos("boost"),false,7)
+	check(not ui.held("gun") and not ui.held("boost"),"touch releases each held combat action")
+	# Pause has to clear button, wheel, drag and touch state in one operation.
+	mouse(center)
+	click(boost_rect.get_center(),primary,true)
+	click(ui.devices.button_rect(ui,"gun").get_center(),primary,true)
+	left(ui.pos("pause"))
+	check(g.state=="pause" and not ui.held("boost") and not ui.held("gun") and ui.devices.wheel=="" and not ui.devices.dragging,"pause clears all desktop and touch holds")
+	g.action("home")
+	# Difficulty 2 is manual-start chase. The desktop button must provide the
+	# required explicit pursuit action without relying on T.
+	c.difficulty=2
+	g.action("combat")
+	for n in 5:step()
+	var follow_rect=ui.devices.button_rect(ui,"follow")
+	check(not b.tracking and not b.rules.manual,"hard mode begins without pursuit")
+	left(follow_rect.get_center())
+	check(b.tracking,"hard mode desktop Chase button enables manual pursuit")
+	# Difficulty 3 is genuinely manual. Its UI must not expose an automation
+	# entry point and clicking that former location must not enable pursuit.
+	g.action("home")
+	c.difficulty=3
+	g.action("combat")
+	for n in 5:step()
+	check(b.rules.manual and ui.devices.ui_at(ui,follow_rect.get_center())!="follow","realistic mode removes the desktop pursuit control")
+	left(follow_rect.get_center())
+	check(not b.tracking,"realistic mode cannot enable pursuit through the former button position")
 	await leave()
 	quit(0 if issues.is_empty() else 1)

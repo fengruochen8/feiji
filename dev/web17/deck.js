@@ -26,13 +26,17 @@ function createDeck(host,canvas) {
   // Only the game canvas owns the secondary mouse button. Losing it must
   // clear firing and steering even when the browser swallows mouseup.
   canvas.addEventListener('contextmenu',e=>e.preventDefault())
+  // Keep wheel and middle-click actions within the game, including on Windows.
+  canvas.addEventListener('mousedown',e=>{ if (e.button===1) e.preventDefault() })
+  canvas.addEventListener('auxclick',e=>{ if (e.button===1) e.preventDefault() })
+  canvas.addEventListener('wheel',e=>{ if (!e.ctrlKey) e.preventDefault() },{passive:false})
   function releaseMouse(e) {
     if (e.pointerType==='mouse') host.send('pointer_exit')
   }
   canvas.addEventListener('pointerleave',releaseMouse)
   canvas.addEventListener('pointercancel',releaseMouse)
-  window.addEventListener('blur',()=>host.send('clear'))
-  window.addEventListener('resize',()=>host.send('resize_input'))
+  window.addEventListener('blur',clear)
+  window.addEventListener('resize',clear)
   function size() {
     const narrow = main.clientWidth <= main.clientHeight * 1.09
     if (narrow !== host.portrait) {
@@ -82,7 +86,7 @@ function createDeck(host,canvas) {
     for (const evt of ['pointerup','pointercancel','lostpointercapture']) node.addEventListener(evt,end)
   }
   function render(view) {
-    const signature = view.keysList.join(',')
+    const signature = String(view.flying)+view.keysList.join(',')
     if (layout !== signature) {
       layout = signature
       if (held.size) clear()
@@ -102,11 +106,25 @@ function createDeck(host,canvas) {
         const b = document.createElement('button')
         b.dataset.action=key
         if (['gun','boost','brake'].includes(key)) hold(b,key)
-        else b.addEventListener('click',()=>{
-          if (host.paused) return
-          host.send('tap',key)
-          canvas.focus({preventScroll:true})
-        })
+        else {
+          // Secondary touches do not synthesize click on mobile browsers.
+          // Fire on contact during flight. Ignore the matching compatibility
+          // click, but retain real clicks and keyboard/assistive activation.
+          let handledTouch = false
+          if (view.flying) b.addEventListener('pointerdown',e=>{
+            handledTouch = false
+            if (host.paused || b.disabled || e.pointerType!=='touch') return
+            if (e.isPrimary && (key==='pause' || key==='cinematic')) return
+            handledTouch = true
+            e.preventDefault()
+            host.send('tap',key)
+          })
+          b.addEventListener('click',e=>{
+            if (host.paused || (handledTouch && e.detail!==0)) return
+            host.send('tap',key)
+            canvas.focus({preventScroll:true})
+          })
+        }
         buttons.set(key,b)
         controls.append(b)
       }
@@ -134,7 +152,7 @@ function createDeck(host,canvas) {
     else {
       size()
       host.send('framing',host.framing)
-      if (!document.getElementById('flight')) canvas.focus({preventScroll:true})
+      if (window.top===window.self && !document.getElementById('flight')) canvas.focus({preventScroll:true})
     }
   }}
 }

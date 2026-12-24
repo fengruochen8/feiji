@@ -1,8 +1,8 @@
 extends "campaign_test.gd"
 
-# V1.9.0 stores a confirmed kill immediately, before the result animation.
+# V1.9.1 stores a confirmed kill immediately, before the result animation.
 # Each case uses an isolated profile so no real player progress is involved.
-const PREFIX="res://../artifacts/v190/settlement-"
+const PREFIX="res://../artifacts/v191/settlement-"
 
 func profile(name:String,completed=false):
 	path=ProjectSettings.globalize_path(PREFIX+name+".cfg")

@@ -6,7 +6,7 @@ var app
 var campaign
 var battle
 var issues=[]
-var profile=ProjectSettings.globalize_path("res://../artifacts/v190/boss-test.cfg")
+var profile=ProjectSettings.globalize_path("res://../artifacts/v191/boss-test.cfg")
 
 func _initialize():
 	call_deferred("run")

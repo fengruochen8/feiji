@@ -35,7 +35,7 @@ func event(g,args):
 		last=""
 		return
 	if not active or g.get_tree().paused:return
-	if args[0]=="axis" and g.state=="fly":
+	if args[0]=="axis" and g.state=="fly" and not u.cinematic:
 		u.devices.leave_canvas()
 		u.devices.desktop=false
 		u.stick=Vector2(args[1],args[2]).limit_length()
@@ -45,6 +45,7 @@ func event(g,args):
 		u.touches.erase(PAD[key])
 		return
 	if key not in allowed:return
+	if g.state=="fly" and u.cinematic and key not in ["cinematic","pause"]:return
 	if args[0]=="down" and PAD.has(key) and g.state=="fly":
 		u.touches[PAD[key]]=key
 		var b=g.battle
@@ -153,17 +154,31 @@ func describe(g):
 	elif menu=="controls":
 		var ctrl=g.controls
 		title="Mouse & keys" if en else "键鼠设置"
-		sub=("Press a key · Esc cancels" if en else "请按新键 · Esc 取消") if ctrl.waiting!="" else ("Select a binding" if en else "选择要修改的按键")
-		hint=ctrl.localized_notice(en) if ctrl.notice!="" else ("Duplicate keys swap. Use a physical keyboard." if en else "连接实体键盘后改键，重复键位会自动互换。")
-		keys=["controls_close","controls_tab0","controls_tab1"]
-		labels=[back,"Flight" if en else "飞行","Combat" if en else "作战"]
-		for action in ctrl.rows():
-			keys.append("controls_bind_"+action)
-			labels.append(ctrl.title(action,en)+"  "+("…" if action==ctrl.waiting else ctrl.key_label(action)))
-		keys+=["controls_steer","controls_swap","controls_reset"]
-		labels+=[("Mouse " if en else "指向 ")+(on if ctrl.steer else off),ctrl.mouse_name(true,en),"Reset" if en else "恢复默认"]
-		focus="controls_tab"+str(ctrl.tab)
-		if ctrl.waiting!="":hot="controls_bind_"+ctrl.waiting
+		if ctrl.waiting!="":
+			sub=ctrl.action_name(ctrl.waiting,en)+"  /  "+ctrl.key_label(ctrl.waiting)
+			hint=ctrl.localized_notice(en) if ctrl.notice!="" else ("Tap or press a key. Duplicate keys swap." if en else "点选屏幕按键，或按实体键。重复键位会自动互换。")
+			keys=["controls_cancel"]
+			labels=["Cancel" if en else "取消"]
+			for i in ctrl.PICKER_PAGES.size():
+				keys.append("controls_key_page"+str(i))
+				labels.append(ctrl.picker_page_label(i,en))
+			for code in ctrl.PICKER_PAGES[ctrl.picker_page]:
+				keys.append("controls_key_"+str(code))
+				labels.append(ctrl.key_label_code(code))
+				if ctrl.reserved(code):disabled.append(keys[-1])
+			focus="controls_key_page"+str(ctrl.picker_page)
+			hot="controls_key_"+str(ctrl.bindings.get(ctrl.waiting,0))
+		else:
+			sub="Select a binding" if en else "选择要修改的按键"
+			hint=ctrl.localized_notice(en) if ctrl.notice!="" else ("Tap a binding, then use the screen picker or a physical keyboard. Duplicate keys swap." if en else "点按键位后可点选屏幕按键，也可直接按实体键。重复键位会自动互换。")
+			keys=["controls_close","controls_tab0","controls_tab1"]
+			labels=[back,"Flight" if en else "飞行","Combat" if en else "作战"]
+			for action in ctrl.rows():
+				keys.append("controls_bind_"+action)
+				labels.append(ctrl.title(action,en)+"  "+ctrl.key_label(action))
+			keys+=["controls_steer","controls_swap","controls_reset"]
+			labels+=[("Mouse " if en else "指向 ")+(on if ctrl.steer else off),ctrl.mouse_name(true,en),"Reset" if en else "恢复默认"]
+			focus="controls_tab"+str(ctrl.tab)
 	elif menu=="options":
 		title=u.loc("设置")
 		keys=["close","difficulty","mute","music","gain","invert","safe"]
@@ -233,6 +248,13 @@ func describe(g):
 			if locked:tone="missile"
 			if b.can_hit and not b.jam:tone+=" gun"
 			if b.roll_guard():tone+=" roll"
+		keys+=["hud","cinematic"]
+		labels+=[("Show HUD" if en else "显示仪表") if u.clean else ("Hide HUD" if en else "隐藏仪表"),("Camera" if en else "摄影模式")]
+		if u.cinematic:
+			keys=["cinematic","pause"]
+			labels=[("Return to flight" if en else "返回驾驶"),"Pause" if en else "暂停"]
+			hot="cinematic"
+			flying=false
 	elif g.state=="pause":
 		title=u.loc("飞行暂停")
 		keys=["resume","restart","home","invert","safe","mute"]
@@ -267,6 +289,8 @@ func describe(g):
 		elif b.lock>=1. and b.ammo>0 and b.reload<=0.:hint=u.loc("已锁定，点导弹发射")
 		elif b.resume_chase:hint=u.loc("松开摇杆后恢复追击")
 		else:hint=u.loc("点追击可重新跟随") if not b.tracking else u.loc("正在自动追击，推摇杆可接管")
+	elif g.state=="fly" and u.cinematic:
+		hint="Tap the scene to return" if en else "点击画面返回驾驶"
 	elif menu=="map":
 		hint=u.loc(c.PLANS[u.preview])
 		if u.preview==c.ENDLESS:sub=mode+("   ·   Best %d   /   All %d" if en else "   ·   本档 %d   /   总纪录 %d")%[c.survival_by_mode[c.difficulty],c.personal]

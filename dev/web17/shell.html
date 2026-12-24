@@ -8,6 +8,10 @@
 <link rel="icon" href="index.icon.png">
 <link rel="stylesheet" href="style.css">
 <script src="https://www.youtube.com/game_api/v1"></script>
+<!-- Fetch the compressed bytes while the browser parses the SDK and shell.
+     Execution still starts with the SDK, and the engine consumes each file once. -->
+<link rel="preload" as="fetch" href="index.wasm.gz" crossorigin>
+<link rel="preload" as="fetch" href="index.pck.gz" crossorigin>
 </head>
 <body>
 <main id="main">
@@ -47,11 +51,11 @@ function showFailure(error) {
   console.error(error)
 }
 async function launch() {
-  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await new Promise(resolve => requestAnimationFrame(resolve))
   window.SkyHost = createSkyHost(window.ytgame, () => {
     document.title = 'Sky Assault'
     cover.remove()
-    if (!SkyHost.paused) board.focus({preventScroll:true})
+    if (!SkyHost.paused && window.top===window.self) board.focus({preventScroll:true})
   })
   SkyHost.deck = createDeck(SkyHost,board)
   const ready = SkyHost.prepare()

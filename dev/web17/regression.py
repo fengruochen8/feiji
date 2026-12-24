@@ -1,7 +1,7 @@
-"""Headless V1.9.0 regression runner.
+"""Headless V1.9.1 regression runner.
 
 Runs combat, host and pilot suites in isolated profiles and writes one log
-per suite under artifacts/v190/regression. Never uses the player's save.
+per suite under artifacts/v191/regression. Never uses the player's save.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GODOT = ROOT / "tools" / "godot" / "Godot_v4.5.1-stable_win64_console.exe"
 GAME = ROOT / "game"
-OUT = ROOT / "artifacts" / "v190" / "regression"
+OUT = ROOT / "artifacts" / "v191" / "regression"
 SUITES = [
     "boss_test.gd", "campaign_test.gd", "combat_test.gd", "difficulty_route.gd",
     "difficulty_test.gd", "encounter.gd", "flight_test.gd", "locale_test.gd",

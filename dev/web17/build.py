@@ -6,10 +6,10 @@ import argparse, gzip, hashlib, json, re, subprocess
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-VERSION = '1.9.0'
-REPORTS_NAME = 'v190'
-RELEASE_NAME = 'Playables-v1.9.0'
-BASE_NAME = 'SkyAssault-v1.9.0'
+VERSION = '1.9.1'
+REPORTS_NAME = 'v191'
+RELEASE_NAME = 'Playables-v1.9.1'
+BASE_NAME = 'SkyAssault-v1.9.1'
 reports = root/'artifacts'/REPORTS_NAME
 qa = reports/'qa'
 stage = qa/'web'
@@ -61,26 +61,42 @@ def build(reuse=False):
     assert config['canvasResizePolicy']==0
     for file,expected in config['fileSizes'].items():
         assert (stage/file).stat().st_size == expected
-    config.update(persistentPaths=[],unloadAfterInit=True)
+    # In a cross-origin iframe Chrome forbids focus before a user gesture.
+    # Godot focuses the canvas on the first actual mouse press or touch.
+    config.update(persistentPaths=[],unloadAfterInit=True,focusCanvas=False)
     wasm = (stage/'index.wasm').read_bytes()
     original = (stage/'index.pck').read_bytes()
     pck,config['islands'] = planes(original,(root/'game/world/islands.bin').read_bytes())
     bundle = {name:(stage/name).read_bytes() for name in [
         'index.icon.png','index.audio.position.worklet.js','index.audio.worklet.js']}
     bundle['index.js'] = specialize((stage/'index.js').read_text(encoding='utf8')).encode()
-    bundle['index.wasm.gz'] = gzip.compress(wasm,compresslevel=9,mtime=0)
-    bundle['index.pck.gz'] = gzip.compress(pck,compresslevel=9,mtime=0)
+    # Split after compression to preserve the dictionary and the gzip CRC.
+    # Give each partial stream a neutral suffix so hosts won't try to gunzip it.
+    config['parts'] = {}
+    limit = 500*1024
+    for name,raw in [('index.wasm',wasm),('index.pck',pck)]:
+        compressed = gzip.compress(raw,compresslevel=9,mtime=0)
+        parts = config['parts'][name] = []
+        for start in range(0,len(compressed),limit):
+            key = f'{name}.{len(parts):02}.bin'
+            bundle[key] = compressed[start:start+limit]
+            parts.append([key,len(bundle[key])])
     for name in ['host.js','deck.js','assets.js','style.css']:
         bundle[name] = (here/name).read_bytes()
     html = (here/'shell.html').read_text(encoding='utf8').replace('/*CONFIG*/',json.dumps(config))
+    for file,parts in config['parts'].items():
+        preload = f'<link rel="preload" as="fetch" href="{file}.gz" crossorigin>'
+        assert html.count(preload)==1
+        html = html.replace(preload,'\n'.join(
+            f'<link rel="preload" as="fetch" href="{part}" crossorigin>' for part,_ in parts))
     sdk = 'https://www.youtube.com/game_api/v1'
     assert html.index('<script')==html.index('<script src="'+sdk+'">') and html.count(sdk)==1
     assert 'fixture' not in html and 'localStorage' not in html
     bundle['index.html']=html.encode()
-    assert all(re.fullmatch('[a-zA-Z0-9_.-]+',n) and len(content)<30*MiB for n,content in bundle.items())
+    assert all(re.fullmatch('[a-zA-Z0-9_.-]+',n) and len(content)<512*1024 for n,content in bundle.items())
     size=sum(map(len,bundle.values()))
     assert len(bundle)<=8000 and size<250*MiB and size<15*MiB
-    # Test the browser unpacker in Node against both .gz and HTTP-decoded streams.
+    # Check the ordered byte stream against Godot's original export.
     unpack=qa/'unpack'
     unpack.mkdir(exist_ok=True)
     for name,data in bundle.items():
@@ -90,7 +106,7 @@ def build(reuse=False):
     with ZipFile(target,'w') as z:
         for name,content in sorted(bundle.items()):
             meta=ZipInfo(name,date_time=(2026,12,23,0,0,0))
-            z.writestr(meta,content,compress_type=ZIP_STORED if name.endswith('.gz') else ZIP_DEFLATED)
+            z.writestr(meta,content,compress_type=ZIP_STORED if name.endswith('.bin') else ZIP_DEFLATED)
     with ZipFile(target) as z:
         assert z.testzip() is None and all(z.read(k)==v for k,v in bundle.items())
     report=dict(version=VERSION,downloadWithoutSDKOrHeaders=size,zipBytes=target.stat().st_size,

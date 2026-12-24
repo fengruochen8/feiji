@@ -1,6 +1,6 @@
 extends "difficulty_route.gd"
 # Isolated offline review. Inputs go through the touch UI. No game scripts or player profiles modified.
-const DIR="res://../artifacts/v190/design-review/"
+const DIR="res://../artifacts/v191/design-review/"
 func click(k):
 	touch(ui.pos(k),true,2)
 	touch(ui.pos(k),false,2)

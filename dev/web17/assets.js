@@ -3,7 +3,8 @@
 async function skyAsset(file) {
   await SkyHost.whenRunning()
   if (file !== 'index.wasm' && file !== 'index.pck') return fetch(file)
-  const response = await fetch(file + '.gz')
+  const parts = config.parts?.[file]
+  const response = parts ? compressedFlightStream(parts) : await fetch(file + '.gz')
   if (!response.ok) throw Error('Missing flight resource ' + file)
   const reader = response.body.getReader()
   let chunk = await reader.read()
@@ -35,6 +36,24 @@ async function skyAsset(file) {
   if (offset !== out.length) throw Error('Incomplete scenery')
   restoreIslands(out, ...config.islands)
   return new Response(out)
+}
+
+// Playables preloads these small binary segments in parallel. Consume only the
+// next segment in order so Wasm compilation starts before the last one arrives.
+function compressedFlightStream(parts) {
+  let index = 0
+  return new Response(new ReadableStream({
+    async pull(controller) {
+      if (index === parts.length) { controller.close(); return }
+      await SkyHost.whenRunning()
+      const [name, size] = parts[index++]
+      const response = await fetch(name)
+      if (!response.ok) throw Error('Missing flight segment ' + name)
+      const data = new Uint8Array(await response.arrayBuffer())
+      if (data.length !== size) throw Error('Incomplete flight segment ' + name)
+      controller.enqueue(data)
+    }
+  }))
 }
 
 function restoreIslands(out, pos, end) {

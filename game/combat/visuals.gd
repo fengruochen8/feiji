@@ -115,20 +115,30 @@ func make_blast()->Sprite3D:
 	add_child(sprite)
 	return sprite
 
-# Ask GLES to prepare the same meshes under the opaque sea during the first
-# title frame. This avoids a shader compilation stall on the first hit.
-func warmup(cam:Camera3D):
+# Compile under the opaque sea. Web spreads these combat-only materials
+# across title frames, avoiding a synchronous stall on the main menu.
+func warmup(cam:Camera3D,part:int=-1):
 	var under=Vector3(0.,-72.,1640.)
-	make_foe(0)
-	foes[0].node.global_position=under
-	explosions[0]=make_blast()
-	explosions[0].global_position=under
-	explosions[0].pixel_size=.55
-	effects_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	add_billboard(under,cam,14.,IVORY)
-	effects_mesh.surface_end()
+	if part in [-1,0]:
+		make_foe(0)
+		foes[0].node.global_position=under
+	if part in [-1,1]:
+		explosions[0]=make_blast()
+		explosions[0].global_position=under
+		explosions[0].pixel_size=.55
+	if part in [-1,2]:
+		effects_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		add_billboard(under,cam,14.,IVORY)
+		effects_mesh.surface_end()
 	await RenderingServer.frame_post_draw
-	if foes.has(0):clear()
+	# A sortie can start before the frame completes. Never clear live effects.
+	if foes.has(0):
+		foes[0].node.queue_free()
+		foes.erase(0)
+	if explosions.has(0):
+		explosions[0].queue_free()
+		explosions.erase(0)
+	if part in [-1,2] and last_time<0.:effects_mesh.clear_surfaces()
 
 func build_effects(battle,cam:Camera3D):
 	effects_mesh.clear_surfaces()

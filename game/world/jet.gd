@@ -5,6 +5,7 @@ var lines:ImmediateMesh
 var wingbat:MeshInstance3D
 var pilot:MeshInstance3D
 var demo=true
+var trail_opacity=0.
 var airframe:ShaderMaterial
 var upgrades=[1,1,1,1,1,1]
 var gun_pods:Node3D
@@ -130,6 +131,10 @@ func vfx(cam:Camera3D,thrust:float,load_g:float,_delta:float):
 	for ex in exhausts:
 		ex.set_shader_parameter("thrust",thrust)
 	lines.clear_surfaces()
+	if not wingbat.visible:
+		trail_opacity=0.
+		return
+	trail_opacity=move_toward(trail_opacity,1.,_delta*4.) if demo and OS.has_feature("web") else 1.
 	for k in 2:
 		var tip=global_transform*Vector3((-1. if k==0 else 1.)*6.15,.06,2.05)
 		var path=trails[k]
@@ -152,7 +157,7 @@ func vfx(cam:Camera3D,thrust:float,load_g:float,_delta:float):
 			# Keep the contrails readable, but let them taper and fade rather than
 			# drawing two opaque guide wires across the whole scene.
 			var thick=(.034+.006*load_g+.006*thrust+age*.014)*clampf(cam.global_position.distance_to(p)/23.,.78,1.25)
-			var color=Color(.92,.95,1.,.46*pow(1.-age,1.82))
+			var color=Color(.92,.95,1.,trail_opacity*.46*pow(1.-age,1.82))
 			for signum in [-1.,1.]:
 				lines.surface_set_color(color)
 				lines.surface_add_vertex(p+side*thick*signum)

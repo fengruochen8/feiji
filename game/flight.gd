@@ -44,6 +44,8 @@ var bank=0.
 var pitch=0.
 var telemetry_start=0
 var frames=0
+var menu_warmup=-1
+var warmup_delay=0.
 
 func _process(_dt):
 	day_check+=_dt
@@ -52,6 +54,15 @@ func _process(_dt):
 		if campaign.career.roll_day(campaign.career.today()):panel.logbook.received=0
 		if panel.menu=="career":panel.queue_redraw()
 	if web_deck:portable.tick(self,_dt)
+	if menu_warmup>=0 and menu_warmup<4:
+		if state!="start":menu_warmup=-1
+		elif panel.menu=="":
+			warmup_delay-=_dt
+			if warmup_delay<=0.:
+				if menu_warmup==0:world.add_shoreline()
+				else:effects.warmup(cam,menu_warmup-1)
+				menu_warmup+=1
+				warmup_delay=.18
 	if state!="fly":return
 	if frames==0:telemetry_start=Time.get_ticks_msec()
 	frames+=1
@@ -189,7 +200,7 @@ func _ready():
 	jet.set_upgrades(campaign.gear.levels)
 	reset_run()
 	set_audio()
-	if DisplayServer.get_name()!="headless":effects.warmup(cam)
+	if not web_deck and DisplayServer.get_name()!="headless":effects.warmup(cam)
 	if host!=null:
 		host_event=JavaScriptBridge.create_callback(_on_host_event)
 		host.connectGame(host_event)
@@ -211,6 +222,8 @@ func update_keys():
 
 func _game_ready():
 	if web_deck:
+		menu_warmup=0
+		warmup_delay=.32
 		web_framing=clampf(float(host.framing),0.,1.)
 		portable.tick(self,0.)
 	host.ready()
@@ -356,6 +369,8 @@ func reset_run():
 	effects.clear()
 	battle.reset(self,combat)
 	if state=="fly":
+		# An immediate launch can bypass the menu idle frames.
+		world.add_shoreline()
 		campaign.career.begin()
 		if combat:campaign.pilots.begin_sortie()
 	if combat:effects.sync(battle,cam)
@@ -404,6 +419,7 @@ func change_mode(next:String):
 			campaign.career.clock_flight(flight_time)
 			save_choices()
 	panel.reset_inputs()
+	panel.cinematic=false
 	if next=="restart":
 		state="fly"
 		panel.menu=""
@@ -482,9 +498,13 @@ func action(key:String):
 				save_choices()
 				panel.queue_redraw()
 		"cinematic":
+			if state!="fly":return
+			panel.reset_inputs()
 			panel.cinematic=not panel.cinematic
+			panel.camera_hint=2.2
 			panel.queue_redraw()
 		"hud":
+			panel.reset_inputs()
 			if panel.cinematic:panel.cinematic=false
 			else:panel.clean=not panel.clean
 			panel.queue_redraw()
@@ -535,6 +555,8 @@ func _physics_process(dt):
 		return
 	if state!="fly":return
 	flight_time+=dt
+	panel.devices.tick(dt)
+	panel.camera_hint=maxf(0.,panel.camera_hint-dt)
 	# Glide across viewport changes, but never move the camera while paused.
 	chase_blend=move_toward(chase_blend,web_framing,dt*3.)
 	var stick=panel.axes()*[.74,1.,1.24][campaign.sensitivity]
@@ -644,5 +666,5 @@ func apply_pose(dt:float):
 	plane_cam.transform=cam.transform
 	plane_cam.fov=cam.fov
 	jet.demo=state=="start"
-	jet.wingbat.visible=panel.menu!="hangar"
+	jet.wingbat.visible=panel.menu!="hangar" and (not web_deck or state!="start" or demo_time>=.23)
 	jet.vfx(cam,throttle,absf(bank)*.8,dt)

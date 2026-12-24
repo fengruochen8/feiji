@@ -2,7 +2,7 @@ extends "playables_test.gd"
 ## Portrait V1.8 career contract. This uses the same memory-only Playables
 ## bridge as the base suite and a separate ConfigFile for reload assertions.
 
-const CAREER_PROFILE="res://../artifacts/v190/career-deck-test.cfg"
+const CAREER_PROFILE="res://../artifacts/v191/career-deck-test.cfg"
 
 class CanRejectHost extends FakeHost:
 	var reject_write=false

@@ -5,6 +5,7 @@ var clouds:ShaderMaterial
 var sea:ShaderMaterial
 var theme_materials:Array[ShaderMaterial]=[]
 var theme_id=0
+var shoreline_ready=false
 
 func _ready():
 	heights=FileAccess.get_file_as_bytes("res://world/height.bin").to_float32_array()
@@ -47,7 +48,7 @@ func _ready():
 	far.set_shader_parameter("backdrop",true)
 	theme_materials.append(far)
 	read_batches("res://world/horizon.bin",far,true)
-	add_shoreline()
+	if not OS.has_feature("web"):add_shoreline()
 	set_theme_id(0)
 
 # 0 is the familiar sunset bay.  1 is the clear snow ridge.  2 is moonlit
@@ -114,8 +115,11 @@ func surface(x:float,z:float)->float:
 # The rock template is shared across coast cells. Instance transforms are
 # packed as three rows of four floats at bake time. Cull whole distant cells.
 func add_shoreline():
+	if shoreline_ready:return
+	shoreline_ready=true
 	var stone=ShaderMaterial.new()
 	stone.shader=preload("res://world/littoral.gdshader")
+	stone.set_shader_parameter("theme_id",float(theme_id))
 	theme_materials.append(stone)
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

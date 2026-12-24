@@ -1,10 +1,10 @@
 # 苍穹突击 · Sky Assault
 
-## V1.9.0 · 鼠标指向飞行与自定义键位
+## V1.9.1 · YouTube Playables 鼠标、触控和传统按键
 
-使用 Godot 4.5.1 制作的第三人称像素空战游戏。网页与 Android 共用战役、飞行物理和 Ply2D 资源。Playables、独立网页与 Android 版均已更新至 V1.9.0。
+使用 Godot 4.5.1 制作的第三人称像素空战游戏。网页与 Android 共用战役、飞行物理和 Ply2D 资源。Playables、独立网页与 Android 版均已更新至 V1.9.1。
 
-[网页构建脚本](dev/web17/build.py) · [独立网页版构建](dev/web17/standalone.py) · [操作说明](release/Playables-v1.9.0/试玩与提审.md) · [验收记录](release/Playables-v1.9.0/验收记录.md)
+[网页构建脚本](dev/web17/build.py) · [独立网页版构建](dev/web17/standalone.py) · [操作说明](release/Playables-v1.9.1/试玩与提审.md) · [验收记录](release/Playables-v1.9.1/验收记录.md)
 
 首页点「驾驶员」头像，选择男驾驶员凌风（Gale）或女驾驶员云雀（Lark），再点「选用」。电脑也可按 I 打开，用 ← / → 预览，Enter 确认，Esc 返回。两位驾驶员基础性能相同，等级、经验和天赋各自保存。战役、涂装和改装进度共用。
 
@@ -12,24 +12,25 @@
 - 1 级升 2 级需要 120 XP，以后每级多需 40 XP，最高 20 级。1、5、10、15、20 级的称号依次是学员、飞行员、长机、精英和王牌。
 - 只有本次出战的驾驶员获得经验。已有存档继续保留进度。新玩家默认选中凌风，两位驾驶员从 1 级开始。
 
-## V1.9.0 键鼠飞行
+## V1.9.1 飞行操作
 
-用鼠标移动空心方向环，飞机会向所指方向转弯、爬升或俯冲。离中央越远，动作幅度越大。把鼠标移回中央可停止手动转向。机炮仍沿机头瞄准，等待机头准星跟上，或在辅助模式下等准星变绿再开火。
+不需要先选设备。鼠标、触摸和键盘可以交替使用，操作区会随输入方式切换。点「战役出击」开始。第一次试玩建议选择「轻松」，让追击辅助带机头转向目标，准星变绿后再开火。
 
-| 默认操作 | 用途 |
-|---|---|
-| W / S、A / D | 上推和下推、左转和右转。纵向反转仍由设置决定 |
-| E / Q | 按住加速或减速 |
-| 鼠标左键 / J | 按住连续发射机炮 |
-| 鼠标右键 / K | 每次按下发射一枚导弹，需要锁定和可用弹药 |
-| 空格 | 翻滚规避 |
-| T / Tab | 切换追击、切换目标。现实模式手动驾驶 |
-| H / C / R | 切换仪表、切换电影镜头、战斗中重新出击 |
-| P / Esc | 暂停或继续 |
+| 动作 | 仅用鼠标 | 仅用触屏 | 默认键盘 |
+| --- | --- | --- | --- |
+| 转弯、俯仰 | 移动空心方向环，回中停止手动操纵。关闭鼠标指向后拖动左侧摇杆 | 拖动左侧摇杆 | A / D、W / S |
+| 加力、减速 | 按住屏幕按钮，或上滚、下滚短时调整 | 按住加力、减速 | E / Q |
+| 机炮 | 按住左键或点住机炮按钮 | 按住机炮 | J |
+| 导弹 | 锁定后按右键或用左键点导弹按钮 | 锁定后点导弹 | K |
+| 翻滚规避 | 点翻滚或按鼠标中键 | 点翻滚 | 空格 |
+| 追击、换目标 | 点追击、换目标或雷达 | 点追击、换目标或雷达 | T / Tab |
+| 仪表、摄影 | 点 HUD 或相机，点画面恢复 | 点 HUD 或相机，点画面或恢复按钮 | H / C |
+| 暂停、继续 | 点暂停、继续飞行 | 点暂停、继续飞行 | P / Esc |
+| 战斗中重飞 | 暂停后点重新出击 | 暂停后点重新出击 | R |
 
-方向键位优先于鼠标。按键松开后，下一次移动鼠标才会重新接管。鼠标移出游戏画布时会松开机炮并停止鼠标操纵。自动追击生效时，回中会交还追击控制。轻松档在松杆约 0.8 秒后恢复原先的自动追击。
+机炮沿机头方向发射。空心方向环控制飞行，机头准星负责瞄准。方向键位优先，松开后下次移动鼠标再接管。从仪表按钮移回中央可以继续追击。轻松档松杆约 0.8 秒后恢复原有追击，困难档需要主动开启，现实档全程手动驾驶。竖屏在画面下方显示操作区，横屏把按钮放回画面内。触屏可一指转向、另一指开火。
 
-从首页「设置」或暂停页打开「键鼠设置」，在「飞行」和「作战」两页点击任一行，再按下新键。重复键自动互换，Esc 取消录入。可关闭鼠标指向、互换左右键，或一键恢复默认。改动自动保存。首次载入旧存档采用新默认键位，触屏继续使用虚拟摇杆及原有武器按钮。
+在首页设置或暂停菜单打开「键鼠设置」，选「飞行」或「作战」，点要修改的动作。可直接按实体键，也可翻页点选屏幕按键。重复键位自动互换，P 保留给暂停。点取消或按 Esc 退出录入。支持纵向反转、关闭鼠标指向、互换鼠标左右键、恢复默认和保存自定义键位。关闭指向后无需键盘也能用鼠标拖动摇杆飞行。
 
 ## V1.8.2 画面更新
 
@@ -95,12 +96,23 @@ python dev/web17/preview.py --open
 
 构建会检查固定模板版本的接口、压缩还原、包体和SDK模拟测试。只改网页壳时可使用 `python dev/web17/build.py --reuse`。正式联调使用 `http://127.0.0.1:18763/hosted/`，这个入口从发行ZIP逐文件返回原件。默认根路径加载本机模拟器。旧版本的发行产物和验收数据分别保留。
 
-驾驶员与生涯专项回归由 `dev/pilots_test.gd`、`dev/pilot_deck_test.gd`、`dev/career_test.gd` 和 `dev/career_deck_test.gd` 覆盖。使用带显示输出的 Godot 运行 `--path game --resolution 320x144 --audio-driver Dummy --fixed-fps 60 --disable-vsync --script ../dev/pilots_gallery.gd`，可在 `artifacts/v190/` 重现独立存档的两场战役及中英文界面截图。
+Playables 构建将压缩后的引擎和场景分别拆成最大 500 KiB 的二进制分片，浏览器并行预加载、按顺序解压。构建会检查分片丢失和截断，校验解压后的引擎和场景与原始导出逐字节相同。独立网页版继续使用原来的两个 gzip 资源。
+
+在已安装 Chrome 且 Node 能解析 `playwright` 模块的环境下，以下脚本逐项启动仅监听回环地址的预览服务，并使用临时浏览器记录。首关从空白存档开始，最终关使用前五关已通关的独立测试进度。截图和带发行包哈希的输入记录保存在 `artifacts/v191/output/playwright/`。
+
+```powershell
+foreach ($case in 'mouse','touch','portrait','mouseprobe','touchprobe','portraitprobe','mousekeys','mouseboss','touchboss','portraitboss') {
+    node dev/web17/test_inputs.cjs $case
+    if ($LASTEXITCODE) { throw "Input test failed for $case" }
+}
+```
+
+驾驶员与生涯专项回归由 `dev/pilots_test.gd`、`dev/pilot_deck_test.gd`、`dev/career_test.gd` 和 `dev/career_deck_test.gd` 覆盖。使用带显示输出的 Godot 运行 `--path game --resolution 320x144 --audio-driver Dummy --fixed-fps 60 --disable-vsync --script ../dev/pilots_gallery.gd`，可在 `artifacts/v191/` 重现独立存档的两场战役及中英文界面截图。
 
 如需重新测量视角，在项目根目录执行下面的命令。在窗口中渲染，画面取自独立的 1280 × 720 游戏视口。对照图使用本版代码的近景和远景参数。
 
 ```powershell
-$proof = New-Item -ItemType Directory -Force artifacts/v190/framing
+$proof = New-Item -ItemType Directory -Force artifacts/v191/framing
 foreach ($name in 'verify','pair171') {
     $log = Join-Path $proof.FullName "$name.log"
     & .\tools\godot\Godot_v4.5.1-stable_win64_console.exe --path game --log-file $log --resolution 320x144 --audio-driver Dummy --disable-vsync --fixed-fps 60 --quit-after 900 --script "../dev/framing17/$name.gd"
@@ -109,15 +121,15 @@ foreach ($name in 'verify','pair171') {
 
 在完成画面对比、战役验证和 SDK 测试后，把本轮包的 SHA-256 及检测结果写入本版验收记录，再运行 `python dev/web17/package.py`。这一步校验两个发行包并单独归档源码和本机模拟器。
 
-构建输出位于 `release/Playables-v1.9.0/` 和 `release/Web-v1.9.0/`。本机模拟器可直接使用 `dev/web17/preview.py`，归档脚本完成后也可双击 `release/Playables-v1.9.0/本机试玩.cmd`。
+构建输出位于 `release/Playables-v1.9.1/` 和 `release/Web-v1.9.1/`。本机模拟器可直接使用 `dev/web17/preview.py`，归档脚本完成后也可双击 `release/Playables-v1.9.1/本机试玩.cmd`。
 
-## V1.9.0 · 安卓和独立网页
+## V1.9.1 · 安卓和独立网页
 
-安卓与HTML5横屏第三人称像素空战，半拟真街机操作。独立单机项目，使用Godot 4.5.1兼容渲染器。包名 `com.chen.skyassault`，版本号1.9.0，versionCode为16。
+安卓与HTML5横屏第三人称像素空战，半拟真街机操作。独立单机项目，使用Godot 4.5.1兼容渲染器。包名 `com.chen.skyassault`，版本号1.9.1，versionCode为17。
 
-安卓安装包由 `build.ps1` 生成在 `release/SkyAssault-v1.9.0.apk`。旧版网页脚本位于 `dev/web16/`，当前开发使用 `dev/web17/`。
+安卓安装包由 `build.ps1` 生成在 `release/SkyAssault-v1.9.1.apk`。旧版网页脚本位于 `dev/web16/`，当前开发使用 `dev/web17/`。
 
-首页左上角选择EN或中文。已存在的中文档案保留中文。新安装的安卓包按系统语言选择，独立网页新存档跟随浏览器语言，中文环境默认中文，其余环境默认英文。旧存档保留原选择。英文词典在 `game/ui/english.gd`。连接键盘时，飞行中按C隐藏整套仪表，再按C或H恢复。触屏可点右上角原有HUD键切换简洁模式。
+首页左上角选择EN或中文。已存在的中文档案保留中文。新安装的安卓包按系统语言选择，独立网页新存档跟随浏览器语言，中文环境默认中文，其余环境默认英文。旧存档保留原选择。英文词典在 `game/ui/english.gd`。连接键盘时，飞行中按C隐藏整套仪表，再按C或H恢复。触屏可点 HUD 切换简洁模式，点相机进入摄影模式，点画面即可恢复。
 
 ### 历史版本的构建和验证
 
@@ -173,10 +185,10 @@ foreach ($name in 'verify','pair171') {
 
 ```powershell
 $godot = (Resolve-Path '.\tools\godot\Godot_v4.5.1-stable_win64_console.exe').Path
-New-Item -ItemType Directory -Path .\artifacts\v190 -Force | Out-Null
+New-Item -ItemType Directory -Path .\artifacts\v191 -Force | Out-Null
 foreach ($suite in 'locale_test','ply_test','flight_test','combat_test','encounter','campaign_test','boss_test','upgrade_test','workshop_test','upgrade_pace','difficulty_test','difficulty_route','pace_smoke','pace_advanced','pace_cannon','playables_test','pilots_test','pilot_deck_test','career_test','career_deck_test','experience_test','settlement_test') {
-    if (!(Test-Path "./artifacts/v190/$suite.log")) { New-Item -ItemType File -Path "./artifacts/v190/$suite.log" | Out-Null }
-    & $godot --headless --path game --log-file "../artifacts/v190/$suite.log" --script "../dev/$suite.gd"
+    if (!(Test-Path "./artifacts/v191/$suite.log")) { New-Item -ItemType File -Path "./artifacts/v191/$suite.log" | Out-Null }
+    & $godot --headless --path game --log-file "../artifacts/v191/$suite.log" --script "../dev/$suite.gd"
     if ($LASTEXITCODE) { throw "Failed $suite" }
 }
 ```
@@ -184,12 +196,12 @@ foreach ($suite in 'locale_test','ply_test','flight_test','combat_test','encount
 体验专项使用 `dev/experience_test.gd` 和 `dev/settlement_test.gd`。如需复现 99 组战斗输入，在上面 PowerShell 代码段之后运行以下命令。脚本会在独立测试目录写入 `trials.csv`。战役观察上限为 90 秒，无尽为 180 秒，包含刻意不恢复追击等情况，不能用它估算真人胜率。
 
 ```powershell
-New-Item -ItemType Directory -Path .\artifacts\v190\design-review -Force | Out-Null
-$trialLog = New-Item -ItemType File -Path .\artifacts\v190\design-review\replay.log -Force
+New-Item -ItemType Directory -Path .\artifacts\v191\design-review -Force | Out-Null
+$trialLog = New-Item -ItemType File -Path .\artifacts\v191\design-review\replay.log -Force
 & $godot --headless --path game --audio-driver Dummy --log-file $trialLog.FullName --script ../dev/experience_routes.gd
 ```
 
-轻舟测试使用临时只读的 `Qingzhou_17` 实例，横屏1280×720，端口5576。`dev/device.ps1` 用于安装、截图及触摸测试，截图保存在 `artifacts/v190/qa/`。新版处于轻松档、选关页高亮第一关时，用 `python dev/record_waves.py 1 map` 启动第一关，通关后可用 `python dev/record_waves.py 2 next` 测试第二关。脚本读取当前游戏进程的锁定与射程事件，发送普通触控，并用安卓screenrecord记录。输出目录为 `artifacts/v16/qa/`。旧版录制脚本仅适用于相应历史版本。
+轻舟测试使用临时只读的 `Qingzhou_17` 实例，横屏1280×720，端口5576。`dev/device.ps1` 用于安装、截图及触摸测试，截图保存在 `artifacts/v191/qa/`。新版处于轻松档、选关页高亮第一关时，用 `python dev/record_waves.py 1 map` 启动第一关，通关后可用 `python dev/record_waves.py 2 next` 测试第二关。脚本读取当前游戏进程的锁定与射程事件，发送普通触控，并用安卓screenrecord记录。输出目录为 `artifacts/v16/qa/`。旧版录制脚本仅适用于相应历史版本。
 
 ## Ply2D渲染流程
 

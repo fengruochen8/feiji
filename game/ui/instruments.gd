@@ -14,6 +14,7 @@ var origin=Vector2.ZERO
 var stick=Vector2.ZERO
 var clean=false
 var cinematic=false
+var camera_hint=0.
 const LANG=preload("res://ui/english.gd")
 
 func loc(t:String)->String:
@@ -88,6 +89,7 @@ func pos(k):
 	match k:
 		"pause":return Vector2(W-pad-68,61)
 		"hud":return Vector2(W-pad-153,61)
+		"cinematic":return Vector2(W-pad-68,146)
 		"boost":return Vector2(W-pad-127,H-156)
 		"roll":return Vector2(W-pad-266,H-216)
 		"brake":return Vector2(W-pad-266,H-98)
@@ -126,8 +128,11 @@ func hit(p):
 		if Rect2(free_area().position+Vector2(0,-69),Vector2(225,56)).has_point(p):return "sky"
 		if not game.hosted and p.distance_to(pos("pause"))<50.:return "mute"
 	elif game.state=="fly":
+		if cinematic:return "cinematic"
+		if p.distance_to(pos("cinematic"))<40.:return "cinematic"
 		if p.distance_to(pos("pause"))<45.:return "pause"
 		if p.distance_to(pos("hud"))<40.:return "hud"
+		if clean:return ""
 		if game.combat:
 			if p.distance_to(Vector2(pad+109,227))<78.:return "target"
 			if not game.portable.active:
@@ -193,7 +198,8 @@ func _input(e):
 			elif e.keycode==KEY_ENTER:game.action("confirm")
 			return
 		if e.keycode in [KEY_ESCAPE,KEY_P]:
-			if game.state=="fly":game.action("pause")
+			if e.keycode==KEY_ESCAPE and cinematic:game.action("cinematic")
+			elif game.state=="fly":game.action("pause")
 			elif game.state=="pause":game.action("resume")
 			elif game.state in ["crash","won","lost"]:game.action("home")
 		elif e.keycode==KEY_ENTER:
@@ -329,7 +335,11 @@ func pixel_wing(p:Vector2,scale:float,c:Color):
 	draw_colored_polygon(q,c)
 	px(Rect2(p+Vector2(-4,-4)*scale,Vector2(10,4)*scale),cream)
 func _draw():
-	if cinematic and game.state=="fly":return
+	if cinematic and game.state=="fly":
+		if camera_hint>0.:
+			outline_plate(Rect2(column-210,H-83,420,48),Color(ink,.74),blue)
+			label("Tap anywhere to return" if game.english else "点击画面返回驾驶",column,H-51,22,cream,true)
+		return
 	if menu=="controls":
 		game.controls.draw(self)
 		return
@@ -429,6 +439,13 @@ func title():
 func dashboard():
 	var pause=pos("pause")
 	var hud=pos("hud")
+	var camera=pos("cinematic")
+	outline_plate(Rect2(camera-Vector2(28,28),Vector2(56,56)),Color(deep,.54),blue)
+	px(Rect2(camera-Vector2(8,14),Vector2(16,5)),paper)
+	px(Rect2(camera-Vector2(17,10),Vector2(34,22)),paper)
+	px(Rect2(camera-Vector2(14,7),Vector2(28,16)),deep)
+	ring(camera+Vector2(0,1),6,mint,2.)
+	outline_plate(Rect2(hud-Vector2(28,28),Vector2(56,56)),Color(deep,.54),blue)
 	outline_plate(Rect2(pause-Vector2(28,28),Vector2(56,56)),deep if not clean else Color(deep,.42),blue)
 	for i in [-6,6]:px(Rect2(pause+Vector2(i,-11),Vector2(4,22)),paper if not clean else dim)
 	for i in [-1,1]:
@@ -499,7 +516,7 @@ func dashboard():
 						px(Rect2(pos2.x-33,pos2.y+32,66,5),ink)
 						px(Rect2(pos2.x-33,pos2.y+32,66*(1.-game.stunt/game.battle.ROLL_LENGTH),5),mint if game.battle.roll_guard() else gold)
 		if game.flight_time<5.2 and not game.combat and devices.desktop and not game.portable.active:
-			var help_text=("Move to steer  /  Center to level" if game.english else "移动鼠标转向  ·  回到中央平飞") if game.controls.steer else ("Keyboard flight" if game.english else "键盘操纵")
+			var help_text=("Move to steer  /  Center to level" if game.english else "移动鼠标转向  ·  回到中央平飞") if game.controls.steer else ("Drag stick or use keys" if game.english else "拖动摇杆或使用键盘")
 			outline_plate(Rect2(column-190,H-67,380,36),Color(ink,.72),blue)
 			label(help_text,column,H-43,18,cream,true)
 		elif game.flight_time<5.2 and not game.combat:
@@ -715,17 +732,19 @@ func combat_display():
 	if devices.desktop and not game.portable.active:
 		if b.danger() or b.notice>0. or b.incoming>0. or b.hurt>0.:return
 		var msg=""
-		if b.resume_chase and game.campaign.difficulty==0:
+		if devices.recenter:
+			msg="Center mouse for manual flight" if game.english else "鼠标回中可接管飞行"
+		elif b.resume_chase and game.campaign.difficulty==0:
 			msg="Center to resume chase" if game.english else "方向回中后恢复追击"
 		elif tip!="":
-			msg=(("Press %s to chase" if game.english else "按 %s 恢复追击")%game.controls.key_label("follow"))
+			msg=(("Click Chase or press %s" if game.english else "点击追击或按 %s 恢复追击")%game.controls.key_label("follow"))
 		elif b.stage==0 and b.wave==1 and b.time<11.:
 			if b.can_hit and b.gun_rounds==0:
 				msg=("Hold %s to fire" if game.english else "按住鼠标%s发射机炮")%devices.mouse_label(game,true)
 			elif ready and b.rockets_used==0:
 				msg=("Locked  /  %s to launch" if game.english else "已锁定  ·  鼠标%s发射导弹")%devices.mouse_label(game,false)
 			elif not b.tracking and not b.rules.manual:
-				msg=("Press %s to chase" if game.english else "按 %s 开启追击")%game.controls.key_label("follow")
+				msg=("Click Chase or press %s" if game.english else "点击追击或按 %s 开启追击")%game.controls.key_label("follow")
 		if msg!="":
 			plate(Rect2(column-182,H-65,364,36),Color(ink,.82))
 			label(msg,column,H-40,18,cream,true)
@@ -1157,7 +1176,7 @@ func draw_menu():
 			tips[1][1]=input.key_label("target")+("  /  Click radar" if en else "  /  点击雷达")
 			tips[2][1]=devices.mouse_label(game,true)+"  /  "+input.key_label("gun")+("  ·  Hold to fire" if en else "  ·  按住连射")
 			tips[3][1]=devices.mouse_label(game,false)+"  /  "+input.key_label("missile")+("  ·  After lock" if en else "  ·  锁定后发射")
-			tips[4][1]=input.key_label("roll")+("  /  Evade" if en else "  /  规避来袭导弹")
+			tips[4][1]=input.key_label("roll")+(" / Middle click" if en else " / 鼠标中键翻滚")
 		for j in 5:
 			label(tips[j][0],column+22,y-119+65*j,21,mint)
 			label(tips[j][1],column+120,y-119+65*j,18 if game.english else 20,paper)
